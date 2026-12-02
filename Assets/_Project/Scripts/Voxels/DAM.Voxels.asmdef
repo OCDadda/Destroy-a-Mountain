@@ -1,0 +1,14 @@
+{
+    "name": "DAM.Voxels",
+    "rootNamespace": "DestroyAMountain.Voxels",
+    "references": ["DAM.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

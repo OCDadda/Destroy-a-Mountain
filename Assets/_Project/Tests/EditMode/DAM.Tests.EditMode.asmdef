@@ -1,0 +1,30 @@
+{
+    "name": "DAM.Tests.EditMode",
+    "rootNamespace": "DestroyAMountain.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "DAM.Core",
+        "DAM.Voxels",
+        "DAM.Mountain",
+        "DAM.Save",
+        "DAM.Gameplay",
+        "DAM.Localization"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+    "name": "DAM.Gameplay",
+    "rootNamespace": "DestroyAMountain.Gameplay",
+    "references": ["DAM.Core", "DAM.Voxels", "DAM.Mountain"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

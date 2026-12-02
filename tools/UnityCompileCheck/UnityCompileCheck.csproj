@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compile-only sanity check of the Unity runtime scripts WITHOUT a Unity installation.
+    References UnityEngine 2021.3 module assemblies from NuGet (public API surface used here is
+    unchanged in Unity 6) plus tiny stubs for package APIs (TMP, uGUI, Input System) in PackageStubs.cs.
+    This does NOT replace compiling in the Unity Editor; Editor scripts are excluded.
+      dotnet build tools/UnityCompileCheck -p:ExtraDefines=ENABLE_INPUT_SYSTEM
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ExtraDefines Condition="'$(ExtraDefines)' == ''">ENABLE_INPUT_SYSTEM;UNITY_EDITOR</ExtraDefines>
+    <DefineConstants>$(ExtraDefines)</DefineConstants>
+    <NoWarn>CS0649;CS0067;NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/_Project/Scripts/**/*.cs" Exclude="../../Assets/_Project/Scripts/Editor/**" />
+    <Compile Include="PackageStubs.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

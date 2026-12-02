@@ -25,6 +25,7 @@ namespace DestroyAMountain.Tests
         {
             var w = MountainBuilder.Build(MountainPresets.TrainingHill(), MaterialCatalog.CreateDefault());
             Assert.AreEqual(100_000, w.State.InitialUnits);
+            TestContext.WriteLine("Training Hill voxels: " + w.SolidVoxelCount + ", units/voxel: " + w.UnitsPerVoxel.ToString("F2"));
             Assert.LessOrEqual(w.SolidVoxelCount, 100_000);
             Assert.Greater(w.SolidVoxelCount, 20_000, "training hill should look like a hill");
             TestMountains.AssertConsistent(w);

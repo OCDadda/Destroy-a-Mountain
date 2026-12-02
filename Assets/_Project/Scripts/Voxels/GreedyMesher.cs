@@ -18,8 +18,8 @@ namespace DestroyAMountain.Voxels
         private readonly byte[] _padded = new byte[P * P * P];
         private readonly int[] _mask = new int[S * S];
 
-        /// <summary>Width of the material color atlas (texture pixels along U).</summary>
-        public int AtlasWidth { get; set; } = 16;
+        /// <summary>Width of the material color atlas (texture pixels along U). The atlas has 2 rows: sides and tops.</summary>
+        public int AtlasWidth { get; set; } = 32;
 
         private static int PIndex(int x, int y, int z) => (x + 1) + P * ((y + 1) + P * (z + 1));
 
@@ -146,7 +146,8 @@ namespace DestroyAMountain.Voxels
             float ny = axis == 1 ? sign : 0f;
             float nz = axis == 2 ? sign : 0f;
             float uvU = (material + 0.5f) / AtlasWidth;
-            const float uvV = 0.5f;
+            // Atlas row 0 (v = 0.25) = side/bottom colors, row 1 (v = 0.75) = top colors (e.g. grass on dirt).
+            float uvV = axis == 1 && sign > 0 ? 0.75f : 0.25f;
 
             float p0x = x[0], p0y = x[1], p0z = x[2];
             float p1x = x[0] + du[0], p1y = x[1] + du[1], p1z = x[2] + du[2];

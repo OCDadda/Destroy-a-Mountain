@@ -1,0 +1,24 @@
+{
+    "name": "DAM.Runtime",
+    "rootNamespace": "DestroyAMountain",
+    "references": [
+        "DAM.Core",
+        "DAM.Voxels",
+        "DAM.Mountain",
+        "DAM.Save",
+        "DAM.Gameplay",
+        "DAM.Localization",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

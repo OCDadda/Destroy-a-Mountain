@@ -1,0 +1,21 @@
+{
+    "name": "DAM.Editor",
+    "rootNamespace": "DestroyAMountain.EditorTools",
+    "references": [
+        "DAM.Core",
+        "DAM.Mountain",
+        "DAM.Gameplay",
+        "DAM.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

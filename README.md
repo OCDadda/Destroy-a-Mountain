@@ -11,7 +11,7 @@ Estado atual: **Fase 1 — Fundação e protótipo** (veja [PROJECT_STATUS.md](P
 
 | Item | Versão |
 |---|---|
-| Unity | **6000.0 LTS** (projeto marcado com `6000.0.32f1`; qualquer patch 6000.0.x deve servir) |
+| Unity | **6000.0 LTS** (projeto marcado com `6000.0.85f2`, o patch LTS atual no Unity Hub) |
 | Render pipeline | URP 17.0.x |
 | Pacotes | Input System, uGUI/TextMeshPro, Newtonsoft JSON, Test Framework (ver `Packages/manifest.json`) |
 | Opcional | .NET 8 SDK — roda os testes do núcleo sem Unity |

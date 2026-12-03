@@ -8,7 +8,9 @@ _Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **prim
   funciona, HUD em pt-BR (contador, %, ferramenta, ETA, último evento).
 - Console: **0 erros de scripts**. Únicos erros são `TraceRenderingLayerMask.urshader ... AssetDatabase cannot load now`,
   ruído conhecido do pacote URP na importação (não é do projeto).
-- Ainda não verificado no Editor: save/load (F5/F9), painel F1, câmeras, Billion Mountain, Profiler, build standalone.
+- Usuário confirmou: mineração, save/load (F5/F9), painel F1 (incluindo crescimento), troca de câmera; **550–600 FPS**
+  na Training Hill (Game view, Stats).
+- Ainda não verificado no Editor: Billion Mountain, Profiler (memória/GC), build standalone.
 
 ## Ambiente do agente
 - **Unity não está instalado no ambiente do agente.** Validação no Editor depende do usuário.

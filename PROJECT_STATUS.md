@@ -10,7 +10,9 @@ _Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **prim
   ruído conhecido do pacote URP na importação (não é do projeto).
 - Usuário confirmou: mineração, save/load (F5/F9), painel F1 (incluindo crescimento), troca de câmera; **550–600 FPS**
   na Training Hill (Game view, Stats).
-- Ainda não verificado no Editor: Billion Mountain, Profiler (memória/GC), build standalone.
+- **Billion Mountain** no Editor: carrega em < 10 s, ~500 FPS parado, 400–500 FPS minerando; remoção em massa pelo F1
+  sem engasgo perceptível.
+- Ainda não verificado: Profiler (memória/GC), build standalone.
 
 ## Ambiente do agente
 - **Unity não está instalado no ambiente do agente.** Validação no Editor depende do usuário.
@@ -34,7 +36,7 @@ _Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **prim
   settings, wizard de setup e builds, interface de plataforma (Steam) offline.
 
 ## Em desenvolvimento
-- Validação manual do checklist de TESTING.md com o usuário.
+- Fase 1 validada manualmente no Editor. Próximo: Fase 2.
 
 ## Próximas tarefas
 1. **[Manual, Editor]** Terminar o checklist de TESTING.md (save/load, F1, câmeras, Billion Mountain) e commitar

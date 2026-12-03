@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 ## [Unreleased]
 ### Verificado
 - Primeira execução no Unity 6000.0.85f2 LTS (Windows): wizard + cena Main + mineração, save/load, painel F1 e câmeras na Training Hill, sem erros de script, 550–600 FPS.
+- Billion Mountain no Editor: carrega em < 10 s, 400–500 FPS minerando, remoção em massa sem engasgo.
 ### Adicionado
 - A montanha pode crescer acima do tamanho inicial (`MountainEditService.AddUnits` + `GrowthSettings`), desligado por
   padrão e configurável (liga/desliga e teto como múltiplo do inicial). Voxels de crescimento ficam numa camada

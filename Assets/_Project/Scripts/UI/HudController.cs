@@ -33,7 +33,8 @@ namespace DestroyAMountain.UI
 
         private Canvas _canvas;
         private CanvasScaler _scaler;
-        private RectTransform _top, _stats, _events, _bottom;
+        private RectTransform _top, _stats, _events, _bottom, _wallet;
+        private TextMeshProUGUI _coins, _coinRate, _backpack;
         private TextMeshProUGUI _title, _remaining, _percent, _statsText, _eventHeader, _eventText, _targetText, _controls, _loading, _cameraLabel;
         private RectTransform _barFill;
         private Image _crosshair;
@@ -71,6 +72,11 @@ namespace DestroyAMountain.UI
             _remaining = Label(_top, "Remaining", 64, FontStyles.Bold, TextAlignmentOptions.Center, Color.white);
             _percent = Label(_top, "Percent", 40, FontStyles.Bold, TextAlignmentOptions.Center, new Color(1f, 0.86f, 0.3f));
             BuildBar(_top);
+
+            _wallet = Panel(root.transform, "Wallet");
+            _coins = Label(_wallet, "Coins", 44, FontStyles.Bold, TextAlignmentOptions.TopLeft, new Color(1f, 0.84f, 0.3f));
+            _coinRate = Label(_wallet, "CoinRate", 24, FontStyles.Bold, TextAlignmentOptions.TopLeft, new Color(1f, 0.92f, 0.6f));
+            _backpack = Label(_wallet, "Backpack", 22, FontStyles.Normal, TextAlignmentOptions.TopLeft, new Color(1f, 1f, 1f, 0.85f));
 
             _stats = Panel(root.transform, "Stats");
             _statsText = Label(_stats, "StatsText", 26, FontStyles.Normal, TextAlignmentOptions.TopLeft, Color.white);
@@ -149,7 +155,9 @@ namespace DestroyAMountain.UI
         {
             if (_session == null) return;
             var loc = _session.Loc;
-            _title.text = loc.Get(_session.World.Definition.NameKey).ToUpperInvariant();
+            string title = loc.Get(_session.World.Definition.NameKey).ToUpperInvariant();
+            if (_session.Rules.Id != Gameplay.GameModeRules.ClassicId) title += "  ·  " + loc.Get(_session.Rules.NameKey).ToUpperInvariant();
+            _title.text = title;
             _eventHeader.text = loc.Get("hud.last_event");
             _controls.text = loc.Get("hud.controls");
         }
@@ -212,8 +220,16 @@ namespace DestroyAMountain.UI
             if (_tools != null && _tools.HasTarget)
             {
                 var m = _session.World.Materials.Get(_tools.TargetMaterial);
-                _targetText.text = loc.Format("hud.block_info", m != null ? loc.Get(m.LocalizationKey) : "?",
-                    nf.Grouped(_tools.TargetRemaining), nf.Grouped(_tools.TargetCapacity));
+                string name = m != null ? loc.Get(m.LocalizationKey) : "?";
+                if (_tools.TargetTooHard)
+                {
+                    var needed = _session.Progression.FirstToolAbleToMine(_tools.TargetMaterial);
+                    _targetText.text = "<color=#FF8C66>" + loc.Format("hud.block_needs", name, needed != null ? loc.Get(needed.NameKey) : "?") + "</color>";
+                }
+                else
+                {
+                    _targetText.text = loc.Format("hud.block_info", name, nf.Grouped(_tools.TargetRemaining), nf.Grouped(_tools.TargetCapacity));
+                }
             }
             else
             {
@@ -253,9 +269,18 @@ namespace DestroyAMountain.UI
             if (state.RemainingUnits > state.InitialUnits)
                 sb.AppendLine(loc.Format("hud.growth", nf.Grouped(state.RemainingUnits - state.InitialUnits)));
             sb.AppendLine(loc.Format("hud.mining_speed", nf.Grouped((long)_session.PlayerRate.Rate)));
+            var prog = _session.Progression;
+            if (prog.AutomationDps > 0)
+                sb.AppendLine(loc.Format("hud.auto_mining", nf.Compact(_session.Automation.UnitsPerSecond(prog.AutomationDps))));
             sb.AppendLine(loc.Format("hud.current_tool", loc.Get(_session.CurrentTool.NameKey)));
             sb.Append(etaText);
             _statsText.text = sb.ToString();
+
+            double coins = prog.Coins;
+            _coins.text = loc.Format("hud.coins", coins < 1_000_000 ? nf.Grouped((long)coins) : nf.Compact(coins));
+            _coinRate.text = _session.CoinRate >= 0.05 ? loc.Format("hud.coin_rate", nf.Compact(_session.CoinRate)) : string.Empty;
+            double stock = prog.AutoSell ? 0 : prog.InventoryValue;
+            _backpack.text = stock >= 1 ? loc.Format("hud.backpack", nf.Compact(stock)) : string.Empty;
             _eventText.text = string.IsNullOrEmpty(_session.LastEventText) ? loc.Get("hud.no_events") : _session.LastEventText;
         }
 
@@ -269,7 +294,8 @@ namespace DestroyAMountain.UI
             {
                 _scaler.referenceResolution = new Vector2(1920, 1080);
                 Place(_top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(1100, 230));
-                Place(_stats, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30, 70), new Vector2(700, 200));
+                Place(_wallet, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30, -24), new Vector2(560, 150));
+                Place(_stats, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30, 70), new Vector2(700, 230));
                 Place(_events, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30, -260), new Vector2(620, 420));
                 Place(_bottom, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 14), new Vector2(1500, 70));
             }
@@ -279,7 +305,8 @@ namespace DestroyAMountain.UI
                 // leaving bottom ~20% free for the platform's chat/buttons (configurable in Phase 3).
                 _scaler.referenceResolution = new Vector2(1080, 1920);
                 Place(_top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -90), new Vector2(1000, 260));
-                Place(_stats, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40, -380), new Vector2(700, 200));
+                Place(_wallet, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40, -370), new Vector2(700, 140));
+                Place(_stats, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40, -520), new Vector2(700, 230));
                 Place(_events, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 420), new Vector2(980, 330));
                 Place(_bottom, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 360), new Vector2(1000, 60));
             }

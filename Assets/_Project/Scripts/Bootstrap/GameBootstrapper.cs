@@ -16,6 +16,12 @@ using UnityEngine;
 
 namespace DestroyAMountain.Bootstrap
 {
+    public enum StartGameMode
+    {
+        Classic = 0,
+        Streamer = 1,
+    }
+
     public enum StartMountain
     {
         TrainingHill = 0,
@@ -27,12 +33,14 @@ namespace DestroyAMountain.Bootstrap
     /// Composition root. The only object a scene needs: it builds every system in code, in order,
     /// and wires dependencies explicitly. Mountain generation and save decoding run on a worker
     /// thread; meshing is spread over frames.
-    /// Command line: <c>-mountain billion_mountain</c> or <c>-mountain training_hill</c>.
+    /// Command line: <c>-mountain billion_mountain</c> or <c>-mountain training_hill</c>; <c>-mode streamer</c> or <c>-mode classic</c>.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     public sealed class GameBootstrapper : MonoBehaviour
     {
         [Header("Content")]
+        [Tooltip("Training Hill = follow the campaign (starts on the hill, then the player travels on). " +
+                 "Billion Mountain / Custom force that mountain.")]
         public StartMountain startMountain = StartMountain.TrainingHill;
         public MountainDefinition customMountain;
         public MaterialDatabase materialDatabase;
@@ -46,7 +54,11 @@ namespace DestroyAMountain.Bootstrap
 
         [Header("Session")]
         public bool loadSaveOnStart = true;
-        public string gameMode = "classic";
+        [Tooltip("Classic: reference balance. Streamer: tuned for lives (viewers' destruction pays, auto-sell, higher income). " +
+                 "Each mode has its own save slots.")]
+        public StartGameMode gameMode = StartGameMode.Classic;
+        /// <summary>Save slots used by Streamer mode start here, so modes never share progress.</summary>
+        public const int StreamerSlotOffset = 100;
 
         private SettingsManager _settings;
         private GameInput _input;
@@ -56,6 +68,7 @@ namespace DestroyAMountain.Bootstrap
         private DevPanel _dev;
         private SaveController _saves;
         private VoxelChunkManager _chunks;
+        private ShopPanel _shop;
 
         public GameSession Session => _session;
 
@@ -71,17 +84,24 @@ namespace DestroyAMountain.Bootstrap
             _hud.SetLoading(loc.Get("hud.loading"));
 
             var def = ResolveMountain();
-            var catalog = materialDatabase != null ? materialDatabase.BuildCatalog() : MaterialCatalog.CreateDefault();
+            bool dataUpToDate = materialDatabase != null && materialDatabase.IsUpToDate;
+            if (materialDatabase != null && !dataUpToDate)
+                Debug.LogWarning("[Bootstrap] Data assets are from an older balance version; using built-in defaults. " +
+                                 "Run 'Destroy a Mountain > Setup Project' to refresh them.");
+            var catalog = dataUpToDate ? materialDatabase.BuildCatalog() : MaterialCatalog.CreateDefault();
+            var rules = ResolveMode();
             var platform = new OfflinePlatformServices(SaveController.DefaultDirectory);
             var store = new SaveFileStore(platform.SaveDirectory);
-            int slot = _settings.Data.activeSaveSlot;
+            int slot = _settings.Data.activeSaveSlot + (rules.Id == GameModeRules.StreamerId ? StreamerSlotOffset : 0);
             bool tryLoad = loadSaveOnStart;
 
             // ---- Heavy work off the main thread: generation + save delta decoding ----
             var build = Task.Run(() =>
             {
                 var world = MountainBuilder.Build(def, catalog);
+                var composition = MountainComposition.FromWorld(world, withLayers: false);
                 SaveLoadResult save = null;
+                bool sameMountain = false;
                 if (tryLoad)
                 {
                     save = store.Load(slot);
@@ -90,6 +110,7 @@ namespace DestroyAMountain.Bootstrap
                         try
                         {
                             MountainSnapshotCodec.Apply(world, save.Data.Mountain);
+                            sameMountain = true;
                         }
                         catch (Exception e)
                         {
@@ -97,12 +118,10 @@ namespace DestroyAMountain.Bootstrap
                             world = MountainBuilder.Build(def, catalog); // start clean rather than half-applied
                         }
                     }
-                    else if (save.Data != null)
-                    {
-                        save = null; // save belongs to another mountain; keep it, start fresh here
-                    }
+                    // A save from another mountain still carries the progression (coins, tools, miners): the new
+                    // mountain starts untouched and the player keeps their gear.
                 }
-                return (world, save);
+                return (world, save, sameMountain, composition);
             });
             while (!build.IsCompleted) yield return null;
             if (build.IsFaulted)
@@ -111,14 +130,17 @@ namespace DestroyAMountain.Bootstrap
                 _hud.SetLoading("ERROR: " + build.Exception?.GetBaseException().Message);
                 yield break;
             }
-            var (mountain, saveResult) = build.Result;
+            var (mountain, saveResult, sameMountain, composition) = build.Result;
 
             // ---- Session & services ----
             var toolData = new List<ToolDefinitionData>();
-            foreach (var t in tools) if (t != null && t.data != null && !string.IsNullOrEmpty(t.data.Id)) toolData.Add(t.data);
+            if (dataUpToDate)
+                foreach (var t in tools) if (t != null && t.data != null && !string.IsNullOrEmpty(t.data.Id)) toolData.Add(t.data);
             if (toolData.Count == 0) toolData = ToolCatalog.CreateDefault();
-            _session = new GameSession(mountain, loc, toolData, def.Seed ^ (ulong)DateTime.UtcNow.Ticks) { GameMode = gameMode };
-            _session.Edits.Growth.AllowAboveInitial = _settings.Data.allowGrowthAboveInitial;
+            _session = new GameSession(mountain, loc, toolData, def.Seed ^ (ulong)DateTime.UtcNow.Ticks, rules, composition);
+            // Growth above the initial size is a Streamer-mode feature (on by default there; the Phase 3 streamer panel
+            // will let the streamer turn it off). Classic never exceeds the original mountain.
+            _session.Edits.Growth.AllowAboveInitial = rules.AllowGrowthByDefault;
             _session.Edits.Growth.MaxTotalFactor = _settings.Data.maxGrowthFactor;
             _input = new GameInput();
 
@@ -174,8 +196,9 @@ namespace DestroyAMountain.Bootstrap
             _saves.Initialize(_session, player, _chunks, store, slot, _settings.Data.autosaveSeconds);
             if (saveResult?.Data != null)
             {
-                _saves.ApplyNonWorld(saveResult.Data);
+                _saves.ApplyNonWorld(saveResult.Data, sameMountain);
                 if (saveResult.Status == SaveLoadStatus.RecoveredFromBackup) _session.Notify(loc.Get("hud.save_recovered"), NotificationKind.Warning);
+                if (sameMountain) _session.ApplyOfflineProgress(SaveController.SecondsSinceSaved(saveResult.Data));
             }
             else if (saveResult != null && saveResult.Status == SaveLoadStatus.Corrupted)
             {
@@ -183,6 +206,9 @@ namespace DestroyAMountain.Bootstrap
             }
 
             _hud.Bind(_session, toolController, _cameras);
+            UiEventSystem.Ensure();
+            _shop = new GameObject("Shop").AddComponent<ShopPanel>();
+            _shop.Build(_session);
             _dev = gameObject.AddComponent<DevPanel>();
             _dev.Initialize(_session, _chunks, _saves);
 
@@ -193,7 +219,7 @@ namespace DestroyAMountain.Bootstrap
             }
             _chunks.Loading = false;
             _hud.SetLoading(null);
-            Debug.Log("[Bootstrap] Ready: " + def.Id + " voxels=" + mountain.SolidVoxelCount + " units/voxel≈" + mountain.UnitsPerVoxel.ToString("F1") +
+            Debug.Log("[Bootstrap] Ready: " + def.Id + " mode=" + rules.Id + " voxels=" + mountain.SolidVoxelCount + " units/voxel≈" + mountain.UnitsPerVoxel.ToString("F1") +
                       " chunkViews=" + _chunks.ViewCount);
         }
 
@@ -206,8 +232,18 @@ namespace DestroyAMountain.Bootstrap
             {
                 case StartMountain.BillionMountain: return MountainPresets.BillionMountain();
                 case StartMountain.Custom when customMountain != null: return customMountain.data.Clone();
-                default: return MountainPresets.TrainingHill();
+                default:
+                    return _settings.Data.startMountain == MountainPresets.BillionMountain().Id
+                        ? MountainPresets.BillionMountain()
+                        : MountainPresets.TrainingHill();
             }
+        }
+
+        private GameModeRules ResolveMode()
+        {
+            string arg = CommandLineValue("-mode");
+            if (!string.IsNullOrEmpty(arg)) return GameModeRules.ForId(arg);
+            return gameMode == StartGameMode.Streamer ? GameModeRules.Streamer() : GameModeRules.Classic();
         }
 
         private static string CommandLineValue(string flag)
@@ -223,12 +259,17 @@ namespace DestroyAMountain.Bootstrap
             if (_session == null || _input == null) return;
             _session.Tick(Time.deltaTime);
 
+            if (_input.ShopPressed) _shop.Toggle();
+            if (_input.TravelPressed) TryTravel();
+
             if (_input.PausePressed)
             {
+                if (_shop.IsOpen) _shop.Close();
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
-            else if (Cursor.lockState != CursorLockMode.Locked && _input.FirePressed && !IsPointerOverDevPanel())
+            else if (Cursor.lockState != CursorLockMode.Locked && _input.FirePressed && !_shop.IsOpen && !IsPointerOverDevPanel() &&
+                     !UiEventSystem.IsPointerOverUi())
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
@@ -238,6 +279,29 @@ namespace DestroyAMountain.Bootstrap
             if (_input.SavePressed) _saves.SaveNow();
             if (_input.LoadPressed) _saves.LoadNow();
             if (_input.DevPressed) _dev.Toggle();
+        }
+
+        /// <summary>Id of the mountain that follows the current one in the campaign, or null.</summary>
+        private string NextMountainId()
+        {
+            var current = _session.World.Definition.Id;
+            return current == MountainPresets.TrainingHill().Id ? MountainPresets.BillionMountain().Id : null;
+        }
+
+        /// <summary>
+        /// After completing a mountain: saves (progression carries over), switches the campaign to the next mountain
+        /// and reloads the scene. Coins, tools, upgrades and miners come along; the new mountain starts untouched.
+        /// </summary>
+        private void TryTravel()
+        {
+            string next = NextMountainId();
+            if (next == null || !_session.World.State.IsCompleted) return;
+            _saves.SaveBlocking();
+            _settings.Data.startMountain = next;
+            _settings.Save();
+            if (startMountain != StartMountain.TrainingHill)
+                Debug.LogWarning("[Bootstrap] The Inspector forces a mountain; set Start Mountain to Training Hill to follow the campaign.");
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.buildIndex >= 0 ? gameObject.scene.buildIndex : 0);
         }
 
         private static bool IsPointerOverDevPanel() => GUIUtility.hotControl != 0;

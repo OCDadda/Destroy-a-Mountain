@@ -13,7 +13,7 @@ namespace DestroyAMountain.Player
     public sealed class GameInput
     {
 #if ENABLE_INPUT_SYSTEM
-        private readonly InputAction _move, _look, _lookPad, _jump, _sprint, _fire, _camera, _pause, _save, _load, _dev, _nextTool, _prevTool;
+        private readonly InputAction _move, _look, _lookPad, _jump, _sprint, _fire, _camera, _pause, _save, _load, _dev, _nextTool, _prevTool, _shop, _travel;
         private readonly InputAction[] _slots = new InputAction[9];
 
         public GameInput()
@@ -39,6 +39,9 @@ namespace DestroyAMountain.Player
             _dev = Button("Dev", "<Keyboard>/f1", null);
             _nextTool = Button("NextTool", "<Keyboard>/e", "<Gamepad>/rightShoulder");
             _prevTool = Button("PrevTool", "<Keyboard>/q", "<Gamepad>/leftShoulder");
+            _shop = Button("Shop", "<Keyboard>/tab", "<Gamepad>/buttonNorth");
+            _shop.AddBinding("<Keyboard>/b");
+            _travel = Button("Travel", "<Keyboard>/n", null);
             for (int i = 0; i < _slots.Length; i++) _slots[i] = Button("Slot" + (i + 1), "<Keyboard>/" + (i + 1), null);
 
             foreach (var a in All()) a.Enable();
@@ -55,7 +58,7 @@ namespace DestroyAMountain.Player
         {
             yield return _move; yield return _look; yield return _lookPad; yield return _jump; yield return _sprint;
             yield return _fire; yield return _camera; yield return _pause; yield return _save; yield return _load;
-            yield return _dev; yield return _nextTool; yield return _prevTool;
+            yield return _dev; yield return _nextTool; yield return _prevTool; yield return _shop; yield return _travel;
             foreach (var s in _slots) yield return s;
         }
 
@@ -73,6 +76,8 @@ namespace DestroyAMountain.Player
         public bool DevPressed => _dev.WasPressedThisFrame();
         public bool NextToolPressed => _nextTool.WasPressedThisFrame();
         public bool PrevToolPressed => _prevTool.WasPressedThisFrame();
+        public bool ShopPressed => _shop.WasPressedThisFrame();
+        public bool TravelPressed => _travel.WasPressedThisFrame();
 
         public int SlotPressed()
         {
@@ -98,6 +103,8 @@ namespace DestroyAMountain.Player
         public bool DevPressed => Input.GetKeyDown(KeyCode.F1);
         public bool NextToolPressed => Input.GetKeyDown(KeyCode.E);
         public bool PrevToolPressed => Input.GetKeyDown(KeyCode.Q);
+        public bool ShopPressed => Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B);
+        public bool TravelPressed => Input.GetKeyDown(KeyCode.N);
 
         public int SlotPressed()
         {

@@ -11,7 +11,19 @@ namespace DestroyAMountain.World
     [CreateAssetMenu(menuName = "Destroy a Mountain/Material Database", fileName = "MaterialDatabase")]
     public sealed class MaterialDatabase : ScriptableObject
     {
+        /// <summary>
+        /// Version of the built-in balance the data assets were generated from. Bump when default materials or tools
+        /// change (prices, tiers...). Assets older than this are ignored at runtime (code defaults are used) until the
+        /// setup wizard refreshes them, so a stale project never plays with outdated balance.
+        /// 1 = Phase 1, 2 = Phase 2 economy (tool prices, material tiers).
+        /// </summary>
+        public const int CurrentDefaultsVersion = 2;
+
+        [Tooltip("Balance version these assets were generated from (managed by the setup wizard).")]
+        public int defaultsVersion = 1;
         public List<MaterialDefinition> materials = new List<MaterialDefinition>();
+
+        public bool IsUpToDate => defaultsVersion >= CurrentDefaultsVersion;
 
         public MaterialCatalog BuildCatalog()
         {

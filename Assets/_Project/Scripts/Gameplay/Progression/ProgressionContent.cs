@@ -9,6 +9,7 @@ namespace DestroyAMountain.Gameplay
     {
         public string Id;
         public string NameKey;
+        /// <summary>Optional flavor text key; the shop always shows the generated effect text.</summary>
         public string DescriptionKey;
         /// <summary>Modifier applied once per level.</summary>
         public StatModifier Effect;
@@ -126,14 +127,14 @@ namespace DestroyAMountain.Gameplay
             int tier = 0, bool automation = false) =>
             new UpgradeDefinitionData
             {
-                Id = id, NameKey = "upgrade." + id, DescriptionKey = "upgrade." + id + ".desc", Effect = effect,
+                Id = id, NameKey = "upgrade." + id, Effect = effect,
                 BaseCost = baseCost, CostGrowth = growth, MaxLevel = maxLevel, RequiredToolTier = tier, RequiresAutomation = automation,
             };
 
         private static TechNodeData Tech(string id, TechCategory category, double cost, string[] requires, params StatModifier[] effects) =>
             new TechNodeData
             {
-                Id = id, NameKey = "tech." + id, DescriptionKey = "tech." + id + ".desc", Category = category, Cost = cost,
+                Id = id, NameKey = "tech." + id, Category = category, Cost = cost,
                 Requires = requires, Effects = effects,
             };
 

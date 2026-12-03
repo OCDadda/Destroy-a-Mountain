@@ -47,6 +47,7 @@ namespace DestroyAMountain.Bootstrap
                 GameMode = _session.GameMode,
                 PlayTimeSeconds = _session.PlayTime,
                 Mountain = MountainSnapshotCodec.Capture(_session.World),
+                Progression = _session.Progression.Export(),
             };
             foreach (var kv in _session.Stats) data.Stats[kv.Key] = kv.Value;
             if (_player != null)
@@ -98,8 +99,10 @@ namespace DestroyAMountain.Bootstrap
             try
             {
                 _session.Scheduler.Clear();
-                if (result.Data.Mountain != null) MountainSnapshotCodec.Apply(_session.World, result.Data.Mountain);
-                ApplyNonWorld(result.Data);
+                bool sameMountain = result.Data.Mountain != null && result.Data.Mountain.MountainId == _session.World.Definition.Id &&
+                                    result.Data.Mountain.Seed == _session.World.Definition.Seed;
+                if (sameMountain) MountainSnapshotCodec.Apply(_session.World, result.Data.Mountain);
+                ApplyNonWorld(result.Data, sameMountain);
                 _session.Bus.Publish(new MountainReloadedEvent());
                 _session.Notify(_session.Loc.Get(result.Status == SaveLoadStatus.RecoveredFromBackup ? "hud.save_recovered" : "hud.loaded"), NotificationKind.Info);
             }
@@ -110,19 +113,34 @@ namespace DestroyAMountain.Bootstrap
             }
         }
 
-        /// <summary>Applies player/tool/stats from a save (the mountain delta is applied separately).</summary>
-        public void ApplyNonWorld(GameSaveData data)
+        /// <summary>
+        /// Applies progression, player and stats from a save (the mountain delta is applied separately).
+        /// Progression belongs to the save slot and always loads; the player position only when the save is from
+        /// this same mountain.
+        /// </summary>
+        public void ApplyNonWorld(GameSaveData data, bool sameMountain)
         {
             _session.PlayTime = data.PlayTimeSeconds;
             _session.Stats.Clear();
             if (data.Stats != null) foreach (var kv in data.Stats) _session.Stats[kv.Key] = kv.Value;
+            _session.Progression.Import(data.Progression);
+            _session.SelectBestTool();
             if (data.Player != null)
             {
-                _session.UnlockedTools.Add(data.Player.ToolId ?? string.Empty);
-                _session.SelectTool(data.Player.ToolId);
-                if (data.Player.HasPosition && _player != null)
+                if (_session.Progression.OwnsTool(data.Player.ToolId)) _session.SelectTool(data.Player.ToolId);
+                if (sameMountain && data.Player.HasPosition && _player != null)
                     _player.Teleport(new Vector3(data.Player.X, data.Player.Y + 0.1f, data.Player.Z), data.Player.Yaw, data.Player.Pitch);
             }
+        }
+
+        /// <summary>Seconds since the save was written (for offline progress), or 0 when unknown.</summary>
+        public static double SecondsSinceSaved(GameSaveData data)
+        {
+            if (data == null || string.IsNullOrEmpty(data.SavedUtc)) return 0;
+            if (!DateTime.TryParse(data.SavedUtc, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.RoundtripKind, out var saved)) return 0;
+            double s = (DateTime.UtcNow - saved.ToUniversalTime()).TotalSeconds;
+            return s > 0 ? s : 0; // clock moved backwards: no offline progress, never negative
         }
 
         private void Update()

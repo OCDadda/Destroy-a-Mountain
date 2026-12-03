@@ -22,10 +22,13 @@ namespace DestroyAMountain.Settings
         public float externalEventsVolume = 0.8f;
         public int autosaveSeconds = 120;
         public int activeSaveSlot;
+        /// <summary>Mountain the campaign is on (advanced by "travel to the next mountain"). Inspector/command line can override.</summary>
         public string startMountain = "training_hill";
 
         // ---- Streamer: growth above the original mountain (moves to the Streamer Mode panel in Phase 3) ----
-        /// <summary>Allow "add blocks" events to grow the mountain above its initial size.</summary>
+        /// <summary>
+        /// Reserved for the Phase 3 streamer panel. Today Streamer mode enables growth by default and Classic never grows.
+        /// </summary>
         public bool allowGrowthAboveInitial;
         /// <summary>Maximum total size as a multiple of the initial mountain (e.g. 2 = up to 2 billion).</summary>
         public float maxGrowthFactor = 2f;

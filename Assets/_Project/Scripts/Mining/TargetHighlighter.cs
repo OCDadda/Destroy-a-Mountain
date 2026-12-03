@@ -34,11 +34,14 @@ namespace DestroyAMountain.Mining
             gameObject.SetActive(false);
         }
 
-        public void Show(Vector3 voxelOrigin, float remainingFraction)
+        /// <param name="blocked">Target needs a better tool: drawn dark grey so it reads as "can't mine this yet".</param>
+        public void Show(Vector3 voxelOrigin, float remainingFraction, bool blocked = false)
         {
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             transform.position = voxelOrigin;
-            var c = Color.Lerp(new Color(1f, 0.25f, 0.15f), Color.white, Mathf.Clamp01(remainingFraction));
+            var c = blocked
+                ? new Color(0.25f, 0.25f, 0.28f)
+                : Color.Lerp(new Color(1f, 0.25f, 0.15f), Color.white, Mathf.Clamp01(remainingFraction));
             _line.startColor = c;
             _line.endColor = c;
         }

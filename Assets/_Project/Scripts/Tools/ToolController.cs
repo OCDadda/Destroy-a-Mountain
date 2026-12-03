@@ -30,8 +30,11 @@ namespace DestroyAMountain.Tools
         public int TargetRemaining { get; private set; }
         public int TargetCapacity { get; private set; }
 
-        /// <summary>Global damage multiplier (upgrades, events). 1 = base.</summary>
+        /// <summary>Temporary damage multiplier on top of progression (events, abilities). 1 = none.</summary>
         public double DamageMultiplier { get; set; } = 1.0;
+        /// <summary>True when the target needs a better tool.</summary>
+        public bool TargetTooHard { get; private set; }
+        public bool LastHitCritical { get; private set; }
 
         public void Initialize(GameSession session, GameInput input, CameraDirector cameras, TargetHighlighter highlighter,
             ImpactEffects effects, ToolViewModel viewModel)
@@ -80,14 +83,19 @@ namespace DestroyAMountain.Tools
             }
 
             Target = hit.Voxel;
-            _highlighter.Show(new Vector3(hit.Voxel.X, hit.Voxel.Y, hit.Voxel.Z), TargetCapacity > 0 ? (float)TargetRemaining / TargetCapacity : 1f);
+            var progression = _session.Progression;
+            TargetTooHard = !progression.CanMine(tool, TargetMaterial);
+            _highlighter.Show(new Vector3(hit.Voxel.X, hit.Voxel.Y, hit.Voxel.Z),
+                TargetCapacity > 0 ? (float)TargetRemaining / TargetCapacity : 1f, TargetTooHard);
 
             if (!_input.FireHeld) return;
 
             double damage;
+            bool critical = false;
             if (tool.Mode == ToolUseMode.Continuous)
             {
-                damage = tool.Damage * Time.deltaTime;
+                // Continuous tools use the average crit bonus: a crit roll every frame would only add noise.
+                damage = progression.ToolDamage(tool) * progression.ExpectedCritFactor * Time.deltaTime;
                 if (_cooldown <= 0f)
                 {
                     _cooldown = 0.08f;
@@ -97,12 +105,13 @@ namespace DestroyAMountain.Tools
             else
             {
                 if (_cooldown > 0f) return;
-                _cooldown = 1f / Mathf.Max(0.1f, tool.HitsPerSecond);
-                damage = tool.Damage;
+                _cooldown = 1f / Mathf.Max(0.1f, (float)progression.ToolHitsPerSecond(tool));
+                damage = progression.RollHitDamage(tool, progression.ToolDamage(tool), Random.value, out critical);
                 if (_viewModel != null) _viewModel.Swing();
             }
 
-            Strike(tool, hit, damage * DamageMultiplier);
+            LastHitCritical = critical;
+            Strike(tool, hit, damage * DamageMultiplier, critical);
         }
 
         private bool Acquire(ToolDefinitionData tool, out VoxelRayHit hit)
@@ -118,11 +127,19 @@ namespace DestroyAMountain.Tools
             return true;
         }
 
-        private void Strike(ToolDefinitionData tool, VoxelRayHit hit, double damage)
+        private void Strike(ToolDefinitionData tool, VoxelRayHit hit, double damage, bool critical)
         {
-            _session.Destruction.SpillRadius = tool.SpillRadius;
+            _session.Destruction.SpillRadius = _session.Progression.ToolSpillRadius(tool);
+            _session.Destruction.ToolTier = tool.Tier;
             var result = _session.Destruction.Hit(hit.Voxel, damage, MiningSource.Player);
             if (!result.HitSolid) return;
+            if (result.TooHard)
+            {
+                _session.ReportTooHard(result.Material);
+                var c = _cameras.Camera.transform;
+                _effects.Hit(c.position + c.forward * hit.Distance, -c.forward, new Color(0.6f, 0.6f, 0.6f), false);
+                return;
+            }
 
             _session.AddStat("hits", 1);
             if (result.VoxelDestroyed) _session.AddStat("voxels_destroyed", 1);
@@ -132,6 +149,7 @@ namespace DestroyAMountain.Tools
             var n = new Vector3(hit.Normal.X, hit.Normal.Y, hit.Normal.Z);
             if (n == Vector3.zero) n = -cam.forward;
             _effects.Hit(point, n, MaterialAtlas.ColorOf(_session.World.Materials, result.Material), result.VoxelDestroyed);
+            if (critical) _cameras.Shake(0.08f);
             if (result.VoxelDestroyed)
             {
                 _cameras.Shake(0.12f);

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DestroyAMountain.Core;
+using DestroyAMountain.Gameplay;
 using DestroyAMountain.Mountain;
 using DestroyAMountain.Save;
 using DestroyAMountain.Voxels;
@@ -23,6 +24,40 @@ namespace DestroyAMountain.Tests
             var sw = Stopwatch.StartNew();
             _world = MountainBuilder.Build(MountainPresets.BillionMountain(), MaterialCatalog.CreateDefault(), parallel: true);
             TestContext.Progress.WriteLine("[bench] build billion (parallel): " + sw.ElapsedMilliseconds + " ms, voxels=" + _world.SolidVoxelCount);
+        }
+
+        [Test, Order(0)]
+        public void CompositionAndProgressionOverhead()
+        {
+            var sw = Stopwatch.StartNew();
+            var comp = MountainComposition.FromWorld(_world, withLayers: false);
+            long compMs = sw.ElapsedMilliseconds;
+            Assert.Less(compMs, 3000, "composition runs on the loading thread");
+
+            // Crediting resources on every RemoveAt must stay cheap during mass destruction.
+            var prog = new ProgressionService(GameModeRules.Streamer(), _world.Materials, ToolCatalog.CreateDefault());
+            System.Action<MountainChanged> credit = c => { if (c.Delta < 0) prog.Collect(c.Material, -c.Delta, c.Source); };
+            _world.State.Changed += credit;
+            var scheduler = new VoxelOperationScheduler();
+            var edits = new MountainEditService(_world, scheduler, 99);
+            edits.RemoveAnywhere(2_000_000, MiningSource.External);
+            sw.Restart();
+            double worst = 0;
+            int ticks = 0;
+            while (scheduler.Count > 0)
+            {
+                var t = Stopwatch.StartNew();
+                scheduler.Tick(25_000);
+                worst = System.Math.Max(worst, t.Elapsed.TotalMilliseconds);
+                ticks++;
+            }
+            _world.State.Changed -= credit;
+            TestContext.Progress.WriteLine("[bench] composition " + compMs + " ms (avg resistance " + comp.AverageResistance.ToString("F2") +
+                                           "); remove 2M with progression credit: " + ticks + " ticks, worst " + worst.ToString("F2") +
+                                           " ms, coins " + prog.Coins.ToString("F0"));
+            Assert.Greater(prog.Coins, 2_000_000);
+            Assert.Less(worst, 50);
+            TestMountains.AssertConsistent(_world);
         }
 
         [Test, Order(1)]

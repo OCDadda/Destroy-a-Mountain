@@ -164,6 +164,13 @@ namespace DestroyAMountain.EditorTools
                 db = ScriptableObject.CreateInstance<MaterialDatabase>();
                 AssetDatabase.CreateAsset(db, dbPath);
             }
+            bool refresh = !db.IsUpToDate;
+            if (refresh)
+            {
+                Debug.LogWarning("[Setup] Data assets are from balance v" + db.defaultsVersion + "; refreshing materials and tools to v" +
+                                 MaterialDatabase.CurrentDefaultsVersion + " (custom edits to those assets are replaced).");
+                db.materials.Clear();
+            }
             if (db.materials.Count == 0)
             {
                 foreach (var m in MaterialCatalog.CreateDefault().All)
@@ -173,6 +180,7 @@ namespace DestroyAMountain.EditorTools
                     EditorUtility.SetDirty(asset);
                     db.materials.Add(asset);
                 }
+                db.defaultsVersion = MaterialDatabase.CurrentDefaultsVersion;
                 EditorUtility.SetDirty(db);
             }
 
@@ -193,7 +201,7 @@ namespace DestroyAMountain.EditorTools
             foreach (var t in ToolCatalog.CreateDefault())
             {
                 var asset = LoadOrCreate<ToolDefinition>(DataDir + "/Tools/Tool_" + t.Id + ".asset");
-                if (string.IsNullOrEmpty(asset.data.Id))
+                if (refresh || string.IsNullOrEmpty(asset.data.Id))
                 {
                     asset.data = t;
                     EditorUtility.SetDirty(asset);

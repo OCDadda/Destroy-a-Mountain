@@ -18,7 +18,7 @@ namespace DestroyAMountain.UI
         private bool _open;
         private string _consistency = "";
         private float _fps;
-        private Rect _rect = new Rect(20, 20, 360, 560);
+        private Rect _rect = new Rect(20, 20, 380, 660);
 
         public void Initialize(GameSession session, VoxelChunkManager chunks, SaveController saves)
         {
@@ -55,6 +55,15 @@ namespace DestroyAMountain.UI
             GUILayout.Label("Ops queued: " + _session.Scheduler.Count + "  (-" + nf.Grouped(_session.Scheduler.PendingRemoveUnits) +
                             " / +" + nf.Grouped(_session.Scheduler.PendingRestoreUnits) + ")");
             GUILayout.Label("Chunk views: " + _chunks.ViewCount + "  dirty: " + _chunks.PendingDirty);
+            var prog = _session.Progression;
+            GUILayout.Label("Mode: " + _session.Rules.Id + "  Coins: " + nf.Compact(prog.Coins) + "  Auto: " + nf.Compact(prog.AutomationDps) + " dps");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("+1K $")) prog.AddCoins(1_000);
+            if (GUILayout.Button("+1M $")) prog.AddCoins(1_000_000);
+            if (GUILayout.Button("+1B $")) prog.AddCoins(1_000_000_000);
+            if (GUILayout.Button("Reset prog.")) { prog.ResetToStart(); _session.SelectBestTool(); }
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Viewer destroys 10K (External source)")) Viewer(10_000);
 
             GUILayout.Space(6);
             GUILayout.Label("Destroy (random surface)");
@@ -87,7 +96,7 @@ namespace DestroyAMountain.UI
             GUILayout.EndHorizontal();
 
             GUILayout.Space(6);
-            if (GUILayout.Button("Unlock all tools")) _session.UnlockAllTools();
+            if (GUILayout.Button("Unlock all tools")) _session.Progression.GrantAllTools();
             if (GUILayout.Button("Check consistency (slow)"))
             {
                 _consistency = _session.World.ValidateConsistency(out string err, deep: true)
@@ -106,6 +115,13 @@ namespace DestroyAMountain.UI
                 _session.Loc.SetLanguage(langs[(i + 1) % langs.Length]);
             }
             GUI.DragWindow();
+        }
+
+        /// <summary>Simulates a viewer gift (Phase 3 will route real events here): pays the streamer in Streamer mode.</summary>
+        private void Viewer(long units)
+        {
+            if (_session.Edits.RemoveAnywhere(units, MiningSource.External) != null)
+                Announce("event.destroyed_blocks", "Viewer", units);
         }
 
         private void Remove(long units, int radius = -1)

@@ -204,6 +204,23 @@ namespace DestroyAMountain.Gameplay
             return PurchaseResult.Ok;
         }
 
+        /// <summary>Developer/test helper: owns every tool (never called by game code in release builds).</summary>
+        public void GrantAllTools()
+        {
+            foreach (var t in Tools) _ownedTools.Add(t.Id);
+            Recompute();
+        }
+
+        /// <summary>Lowest-tier tool able to damage the material (for "needs X" hints), or null.</summary>
+        public ToolDefinitionData FirstToolAbleToMine(byte material)
+        {
+            int req = Materials.RequiredTierOf(material);
+            ToolDefinitionData best = null;
+            foreach (var t in Tools)
+                if (t.Tier >= req && (best == null || t.Tier < best.Tier)) best = t;
+            return best;
+        }
+
         /// <summary>Cheapest tool not yet owned (the next one in the shop), or null.</summary>
         public ToolDefinitionData NextTool
         {

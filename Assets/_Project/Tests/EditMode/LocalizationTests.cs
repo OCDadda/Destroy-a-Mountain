@@ -53,6 +53,26 @@ namespace DestroyAMountain.Tests
         }
 
         [Test]
+        public void EveryProgressionItemIsTranslated()
+        {
+            var loc = LoadAll();
+            foreach (var lang in Localizer.SupportedLanguages)
+            {
+                loc.SetLanguage(lang);
+                foreach (var u in ProgressionCatalog.DefaultUpgrades()) AssertKey(loc, u.NameKey, lang);
+                foreach (var t in ProgressionCatalog.DefaultTech()) AssertKey(loc, t.NameKey, lang);
+                foreach (var m in ProgressionCatalog.DefaultMiners()) AssertKey(loc, m.NameKey, lang);
+                foreach (TechCategory c in System.Enum.GetValues(typeof(TechCategory)))
+                    AssertKey(loc, "tech.category." + c.ToString().ToLowerInvariant(), lang);
+                AssertKey(loc, GameModeRules.Classic().NameKey, lang);
+                AssertKey(loc, GameModeRules.Streamer().NameKey, lang);
+            }
+        }
+
+        private static void AssertKey(Localizer loc, string key, string lang) =>
+            Assert.IsFalse(loc.Get(key).StartsWith("#"), lang + ": missing " + key);
+
+        [Test]
         public void FallbackAndFormatting()
         {
             var loc = LoadAll();

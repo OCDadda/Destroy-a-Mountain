@@ -36,8 +36,33 @@ Progressão de 17 níveis (picareta de madeira → buraco negro artificial). Fas
 Primeira pessoa; **Cinematográfica** (órbita lenta); **Auto Stream** (alterna planos a cada ~14 s e pode focar
 eventos). Trocar de câmera nunca remove o controle permanentemente.
 
-## Modos de jogo (planejados)
-Classic · Streamer · Sandbox (não conta conquistas) · Challenge · Endless. Fase 1 roda Classic.
+## Progressão (Fase 2)
+- **Campanha:** Training Hill (tutorial, ~25–45 min) → The Billion Mountain.
+  - Ao concluir a colina, a tecla N viaja para a próxima montanha.
+  - Moedas, ferramentas, oficina, pesquisa e mineradores vão junto: a progressão pertence ao save, não à montanha.
+- **Começo lento, recompensas frequentes** (pedido do usuário em 2026-12-03):
+  - primeiro upgrade em segundos;
+  - picareta de pedra em ~3 min, ferro em ~11 min, primeiro drone em ~13 min, aço em ~20 min.
+  - Depois disso sempre há algo para comprar: oficina, pesquisa ou mineradores.
+- **Ferramentas** são compradas em ordem. Cada nível libera materiais mais duros e valiosos (ferro exige nível 2,
+  diamante nível 5...). Acertar algo duro demais mostra "precisa de X".
+- **Oficina:** melhorias globais por nível (dano, velocidade, valor de venda, crítico, sorte, área, automação).
+- **Pesquisa:** 5 categorias (Mineração, Economia, Automação, Exploração, Engenharia) com pré-requisitos.
+  - A Esteira Automática liga a venda automática.
+  - O Turno da Noite liga o progresso offline: 50% da automação por até 8 h.
+- **Automação:** 8 mineradores (drone → enxame de nanitas) cavam sozinhos num canteiro que passeia pela montanha.
+  São números agregados, sem objeto por unidade.
+- **Inventário:** os recursos minerados ficam na mochila até serem vendidos na loja (Tab), ou vão direto para moedas
+  com a venda automática.
+
+## Modos de jogo
+- **Classic:** balanceamento de referência; a montanha nunca passa do tamanho inicial.
+- **Streamer** (Fase 2: regras de economia; Fase 3: eventos reais da live). Feito para farmar com a live:
+  - tudo que os espectadores destroem paga o streamer;
+  - venda automática desde o início, ×3 moedas, ×2 automação, 500 moedas iniciais;
+  - crescimento acima do inicial ligado (quanto mais o chat sabota, mais há para minerar);
+  - saves separados do Classic e não conta conquistas.
+- **Planejados:** Sandbox (não conta conquistas), Challenge, Endless.
 
 ## Montanhas
 Arquitetura por dados (`MountainDefinition`). MVP: Training Hill (100.000) e The Billion Mountain (1e9).
@@ -55,9 +80,15 @@ novos sobre a superfície. Desligado no Classic.
 Valores de moedas de presentes são presets de demonstração, nunca preços oficiais de plataforma.
 
 ## Experiência alvo de progressão
-5 min: primeiro bloco, primeira melhoria · 30 min: ferramentas melhores, primeiros raros, automação ·
-2 h: equipamentos industriais · 5–20 h: automação avançada · 20–100 h: lasers, perto do fim.
-Duração configurável e validada por simulação de balanceamento (Fase 2).
+| Tempo | Marco |
+|---|---|
+| 5 min | primeiro bloco, primeiras melhorias, picareta de pedra |
+| 30 min | colina concluída, ferro/aço, primeiros raros, automação |
+| 2 h | picareta de diamante, mineradores médios |
+| 5–20 h | martelo industrial, britadeira, automação avançada |
+| 20–100 h | perto do fim da montanha de 1 bilhão (lasers e habilidades na Fase 5) |
+
+Validado pelo simulador de balanceamento: tempos simulados em BALANCING.md, travados por testes.
 
 ## Acessibilidade
 Desligar tremor de câmera, flashes e efeitos intensos (settings já existem: `cameraShake`, `flashes`,

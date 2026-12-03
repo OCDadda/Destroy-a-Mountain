@@ -98,6 +98,31 @@ Atribuição por origem: `MiningSource` = Player, Automation, External, Debug, E
 - `VoxelOperationScheduler`: FIFO com capacidade máxima e orçamento por tick (`GameSession.VoxelBudgetPerFrame`).
 - Medido: remover 5M unidades = 2 frames com orçamento de 25k voxels (pior tick 4 ms em CPU de servidor 2,1 GHz).
 
+## 5b. Progressão e economia (Fase 2, `DAM.Gameplay`, puro)
+- `ProgressionService` guarda moedas, inventário, ferramentas, níveis da oficina, pesquisa e mineradores.
+  - `Recompute()` reconstrói um `StatBlock` (`(base + Σadd) × Πmul`) a cada compra.
+  - `Collect(material, unidades, fonte)` credita a mineração: inventário, ou moedas se a venda for automática.
+  - `Export/Import` → `ProgressionSaveData`. Ids desconhecidos são ignorados e níveis são limitados.
+- **Fluxo de recompensa:**
+  - `MountainWorld.RemoveAt` publica `MountainChanged` com o **material** removido.
+  - O `GameSession` encaminha para `Collect`.
+  - As recompensas por `MiningSource` vêm de `GameModeRules`. Debug nunca paga.
+  - Nenhum caminho de crédito altera a montanha. O contador continua só nos 3 pontos de mutação.
+- **Nível por material:** `DestructionService.ToolTier` recusa o alvo (`HitResult.TooHard`), e o transbordo pula
+  materiais duros demais. Operações em massa (eventos, automação) não têm nível.
+- **Automação:** `AutomationDriver` acumula `dano/s ÷ resistência média`.
+  - A resistência média vem de `MountainComposition`, calculada na thread de carregamento (~65 ms na Billion).
+  - A cada 0,25 s ele enfileira um `RemoveUnitsOperation` num canteiro que se move ao esgotar.
+  - Fila limitada: até ~1 s na fila e 10 s acumulados. O excesso é descartado e contado.
+  - O progresso offline vira uma operação única (`AddLump`) processada pelo scheduler nos frames seguintes.
+- **Simulador:** `ProgressionSimulator` + `MountainComposition` (camadas por profundidade).
+  - Roda 100+ horas de jogo em < 1 s.
+  - Os testes `Category=Balance` travam as metas de ritmo.
+- **Unity:**
+  - `ShopPanel` (uGUI construído em código, `EventSystem` criado por `UiEventSystem`).
+  - HUD com carteira, `ToolController` usando os atributos da progressão.
+  - A tecla N viaja para a próxima montanha, salvando antes; `SettingsData.startMountain` guarda a campanha.
+
 ## 6. Threading
 - Geração + decodificação do save: worker thread (`Task.Run`) no bootstrap.
 - Serialização + escrita do save: worker thread; captura do snapshot na main thread (estado consistente).
@@ -110,8 +135,13 @@ Atribuição por origem: `MiningSource` = Player, Automation, External, Debug, E
 Arquivo `slot_N.json`:
 ```text
 DAMSAVE <sha256 do JSON>
-{ "FormatVersion": 1, "Mountain": { "MountainId", "Seed", contadores..., "Chunks": [{X,Y,Z,Data(base64 deflate)}] }, "Player": {...}, "Stats": {...} }
+{ "FormatVersion": 2, "GameMode": "classic", "Mountain": { "MountainId", "Seed", contadores..., "Chunks": [{X,Y,Z,Data(base64 deflate)}] },
+  "Player": {...}, "Progression": { "Coins", "OwnedTools", "Upgrades", "Tech", "Miners", "Inventory" }, "Stats": {...} }
 ```
+- Formato v2 (Fase 2): bloco `Progression`. O passo v1→v2 do `SaveMigrator` cria a progressão vazia e mantém a
+  ferramenta equipada.
+- A progressão pertence ao **slot**. Um save de outra montanha ainda carrega moedas e equipamento, e a montanha
+  nova começa intacta. O modo Streamer usa os slots 100+.
 - Payload de chunk v2 = bitset + parciais + voxels de crescimento (a v1 continua legível). Chunks acima da
   montanha original são criados ao aplicar o snapshot.
 - Escrita atômica: `.tmp` + flush → `File.Replace` mantendo `.bak`. Leitura cai para `.bak` se o checksum falhar.

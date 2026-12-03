@@ -25,6 +25,10 @@
 | Crescimento | desligado não passa do inicial; reconstrói buracos antes de crescer; teto respeitado; chunks acima da grade criados sob demanda; voxel de crescimento destruído some e não volta no reset; RestoreAll mantém o crescimento; mesh em chunk sem sólidos originais; voxel parcial exato; snapshot ida-e-volta com crescimento; payload v1 ainda carrega |
 | Localização | mesmas chaves em en/pt-BR/es; todo material/ferramenta/montanha traduzido; fallback; formatação pt-BR |
 | Gameplay | média móvel e reset após pausa; ETA com estagnação; progressão monotônica das ferramentas; formatação numérica |
+| Progressão (Fase 2) | jogo novo; inventário e venda; fontes que pagam por modo (Classic × Streamer, Debug nunca); ferramentas em ordem; preço e efeito das melhorias; nível máximo e requisitos; pré-requisitos de pesquisa; Esteira → venda automática; mineradores e preço crescente; sorte só em raros; crítico; offline com teto; export/import; import ignora dados inválidos |
+| Nível por material / automação | destruição recusa material acima do nível; `MountainChanged` traz o material; `AutomationDriver` remove ~o esperado e credita; composição soma as unidades da montanha |
+| Save v2 | v1 → v2 com progressão vazia; progressão sobrevive ao round-trip do save |
+| Balanceamento (`Category=Balance`) | metas de ritmo da Training Hill, Billion (Classic) e Billion (Streamer) — ver BALANCING.md |
 
 ## Resultados registrados
 **2026-12-02 — container Linux, Intel Xeon 2,1 GHz, 4 vCPU, .NET 8 (não é o hardware de referência):**
@@ -42,6 +46,12 @@
 **2026-12-03 — mesmo container:** 57 passed; compile-check OK. Novo benchmark: adicionar 250M na Billion Mountain
 (105M reconstruídos + 145M de crescimento) = 104 frames com orçamento de 25k voxels, pior tick 5,9 ms, total ~240 ms.
 O cache das esferas agora é pré-aquecido no carregamento (antes o primeiro evento pagava ~16–24 ms).
+
+**2026-12-03 — Fase 2, mesmo container:**
+- 81 testes passando (75 de unidade + 2 de balanceamento + 5 de desempenho). Compile-check OK com os 3 conjuntos de defines.
+- Benchmark novo: composição da Billion Mountain em 65 ms (resistência média 3,04).
+- Remover 2M com crédito de progressão por `RemoveAt`: pior tick 7,5 ms, num único tick de 25k voxels.
+- Benchmarks antigos inalterados.
 
 **Não medido ainda (exige Unity):** FPS em 1080p, tempo de cook de MeshCollider, custo de upload de mesh, GC por frame,
 memória em sessão longa. Procedimento na seção abaixo.
@@ -63,6 +73,29 @@ memória em sessão longa. Procedimento na seção abaixo.
 12. Redimensionar Game view para 1080×1920 → layout vertical.
 13. F1 ▸ *Cycle language* → HUD em pt-BR/es com separador de milhar correto.
 14. Billion Mountain: tempo de carregamento, FPS com Profiler (CPU/GPU/GC Alloc), memória.
+
+## Checklist manual no Editor (Fase 2)
+1. Abrir o projeto atualizado e rodar **Destroy a Mountain ▸ Setup Project**.
+   - Console: "[Setup] Data assets are from balance v1; refreshing...".
+2. Play na Training Hill.
+   - HUD no canto superior esquerdo mostra "0 moedas".
+   - Minerar terra: aparece "Mochila: N moedas em recursos".
+3. **Tab**: a loja abre e o cursor é liberado.
+   - Aba Inventário ▸ Vender tudo: as moedas sobem.
+   - Aba Oficina ▸ comprar Afiação. Tab/Esc fecha e o clique volta a minerar.
+4. Comprar a Picareta de Pedra: notificação "Nova ferramenta", equipada automaticamente.
+5. Mirar ferro com a picareta de pedra (nível 2): ok. Com a de madeira (tecla 1): contorno cinza, "precisa de Picareta
+   de Pedra" e nenhum bloco removido.
+6. Pesquisa ▸ Esteira Automática: a partir daí a mineração vira moedas direto; "+N moedas/s" aparece.
+7. Automação ▸ comprar Drone: o HUD mostra "Automação: N blocos/s" e surge um buraco que cresce sozinho na montanha.
+8. F5, fechar Play, abrir de novo: moedas, ferramentas, níveis e mineradores voltam.
+9. F1 ▸ +1M $ e comprar várias coisas: a loja atualiza preços e botões. Rolar a lista com a roda do mouse.
+10. F1 ▸ Destroy 1M até concluir a colina: aparece "Aperte N para viajar". Apertar **N** carrega a Billion Mountain
+    com as mesmas moedas e ferramentas.
+11. GameBootstrapper ▸ Game Mode = Streamer: título com "MODO STREAMER", 500 moedas iniciais, venda automática.
+    - F1 ▸ *Viewer destroys 10K*: as moedas sobem.
+    - O save do Streamer é separado do Classic.
+12. Janela vertical (1080×1920): a loja se ajusta e a carteira fica abaixo do contador.
 
 ## Performance — procedimento de medição (Fase 1 → 6)
 Unity Profiler + Memory Profiler na build Development Windows (`Destroy a Mountain ▸ Build`), Billion Mountain,

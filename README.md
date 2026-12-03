@@ -29,16 +29,26 @@ Estado atual: **Fase 1 — Fundação e protótipo** (veja [PROJECT_STATUS.md](P
 5. Abra `Main.unity` e aperte **Play**.
 6. Faça commit dos arquivos `.meta` e `ProjectSettings/` gerados (GUIDs estáveis para todos).
 
-Para jogar na montanha de 1 bilhão: no objeto `GameBootstrapper`, mude **Start Mountain** para *Billion Mountain*
-(ou rode a build com `-mountain billion_mountain`).
+Campanha: o jogo começa na Training Hill. Ao concluí-la, a tecla **N** leva à The Billion Mountain com moedas,
+ferramentas, melhorias e mineradores. Para forçar uma montanha: no objeto `GameBootstrapper`, mude **Start Mountain**
+para *Billion Mountain* (ou rode a build com `-mountain billion_mountain`).
 
-## Controles (Fase 1)
+Modo de jogo: no mesmo objeto, **Game Mode** = *Classic* ou *Streamer* (ou `-mode streamer`). Cada modo tem saves
+separados. O Streamer é ajustado para lives: tudo que os espectadores destroem paga o streamer, a venda é automática
+e a renda é maior (detalhes em BALANCING.md).
+
+Atualizou o projeto e o balanceamento mudou? Rode **Destroy a Mountain ▸ Setup Project** de novo: ele atualiza os
+assets de materiais/ferramentas (até lá o jogo usa os valores padrão do código e avisa no Console).
+
+## Controles
 
 | Ação | Teclado/Mouse | Controle |
 |---|---|---|
 | Mover / correr / pular | WASD / Shift / Espaço | Analógico esq. / L3 / A |
 | Minerar | Botão esquerdo (clique também captura o cursor) | RT |
 | Trocar ferramenta | 1–9, Q/E | LB/RB |
+| Loja (ferramentas, oficina, automação, pesquisa, inventário) | Tab ou B | Y |
+| Viajar para a próxima montanha (após concluir a atual) | N | — |
 | Alternar câmera (1ª pessoa → cinematográfica → automática) | C | Select |
 | Salvar / carregar | F5 / F9 | — |
 | Liberar cursor | Esc | Start |

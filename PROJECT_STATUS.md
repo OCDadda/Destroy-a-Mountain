@@ -1,6 +1,6 @@
 # Status do projeto
 
-_Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **primeira execução no Unity Editor OK** (Training Hill), checklist completo pendente._
+_Última atualização: 2026-12-03 — Fase 1 validada no Editor; **Fase 2 (economia/progressão/modo Streamer) implementada e testada fora da Unity**, validação no Editor pendente._
 
 ## Validação manual no Editor (usuário, Windows, Unity 6000.0.85f2 LTS, 2026-12-03)
 - Projeto aberto via "Add project from disk"; pacotes resolveram; TMP Essentials já presente ("Nothing to import").
@@ -35,16 +35,44 @@ _Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **prim
   com modelo provisório e animação, partículas, contorno do alvo, HUD responsivo 16:9/9:16, save/autosave, painel dev,
   settings, wizard de setup e builds, interface de plataforma (Steam) offline.
 
+## Concluído (Fase 2 — código + testes, **validação no Editor pendente**)
+- Economia: moedas, inventário, venda manual/automática, ferramentas compradas em ordem, nível por material.
+- Oficina (7 melhorias), pesquisa (21 nós em 5 categorias), 8 mineradores automáticos agregados, progresso offline.
+- Modos Classic e Streamer (`GameModeRules`):
+  - o Streamer paga pela destruição dos espectadores, vende sozinho e rende mais;
+  - saves separados por modo.
+- Campanha: Training Hill → Billion Mountain (tecla N), com a progressão levada junto.
+- Simulador de balanceamento com metas travadas em testes:
+  - colina ~25 min;
+  - Billion ~14 h simuladas no Classic, ~7 h no Streamer.
+- Save formato v2 com migração v1→v2.
+- Loja uGUI (Tab), HUD de moedas/renda/mochila e aviso de "precisa de ferramenta X".
+- Assets de dados desatualizados são detectados (`MaterialDatabase.defaultsVersion`): o wizard atualiza e o jogo
+  usa os padrões do código até lá.
+
 ## Em desenvolvimento
-- Fase 1 validada manualmente no Editor. Próximo: Fase 2.
+- Validação manual da Fase 2 no Editor (checklist em TESTING.md).
 
 ## Próximas tarefas
-1. **[Manual, Editor]** Terminar o checklist de TESTING.md (save/load, F1, câmeras, Billion Mountain) e commitar
-   `.meta` e `ProjectSettings/` gerados.
-2. Medir FPS/memória da Billion Mountain com o Profiler e registrar em TESTING.md.
-3. Iniciar Fase 2: `InventoryService`, `EconomyService`, loja e desbloqueio de ferramentas.
+1. **[Manual, Editor]** Checklist da Fase 2 (TESTING.md):
+   - rodar o Setup de novo (atualiza os assets);
+   - loja, compra, nível por material, automação, save, viagem N, modo Streamer.
+2. Ajustar a interface da loja conforme o feedback (tamanho de fonte, cores, layout vertical).
+3. Fase 3: API local + regras de eventos do Streamer Mode, ligando presentes/likes às ações da lista branca.
+   - A destruição por espectadores já paga no modo Streamer.
+4. Medir FPS/memória com o Profiler e commitar `.meta`/`ProjectSettings/`.
 
 ## Bugs / riscos conhecidos
+- **Fase 2 não validada no Editor:**
+  - loja uGUI criada em código (`EventSystem` + `InputSystemUIInputModule.AssignDefaultActions` em runtime);
+  - layout dos `LayoutGroup`;
+  - fonte TMP em rich text (`<size>`, `<color>`);
+  - recarregar a cena ao viajar (N).
+- O simulador joga melhor que um humano (compra ótima, 75% do tempo minerando): tempos reais estimados em
+  1,5–2× os simulados.
+- Viajar para outra montanha substitui o progresso da montanha anterior no mesmo slot. A progressão é mantida, mas
+  voltar à colina a recomeça intacta. Guardar várias montanhas por slot fica para depois.
+- O campo `gameMode` do `GameBootstrapper` mudou de string para enum: cenas antigas voltam para *Classic* (esperado).
 - Não verificado: materiais criados via `Shader.Find` em builds standalone (usar os assets do wizard).
 - `TextMeshPro` exige *Import TMP Essentials* na primeira abertura, senão a HUD fica sem fonte.
 - Ilhas de voxels desconectadas ficam flutuando após destruição (sem física por design; avaliar "desmoronamento" visual na Fase 4).
@@ -69,10 +97,14 @@ _Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **prim
 | Localização própria por chaves (JSON) | testável fora da Unity; migração para Unity Localization é mecânica |
 | Crescimento acima do inicial: permitido, configurável pelo streamer (padrão desligado) | decisão do usuário; camada `added` separada do material original mantém a reconstrução e o save simples |
 | Formato de save JSON + blobs deflate base64 | legível, versionável, compacto |
+| Melhorias globais (oficina) em vez de por ferramenta | trocar de ferramenta não "zera" o investimento; ritmo mais previsível |
+| Progressão pertence ao slot do save | permite a campanha colina → bilhão levando o equipamento |
+| Modo Streamer com regras próprias e saves separados | pedido do usuário: farmar bem em lives sem desequilibrar o Classic |
+| Moedas em `double` | valores chegam a centenas de bilhões; exatidão unitária não importa para economia (o contador da montanha continua `long` exato) |
 
 ## Dependências
 Unity 6000.0 LTS · URP 17.0.x · Input System 1.11 · uGUI 2.0 (TMP) · Newtonsoft JSON (com.unity.nuget.newtonsoft-json 3.2.1) ·
 Unity Test Framework · Burst/Collections/Mathematics (reservados para a Fase 6). Testes fora da Unity: .NET 8, NUnit 3.14, Newtonsoft 13.0.3.
 
 ## Resultados de testes
-Ver TESTING.md — 57/57 no núcleo; compile-check OK; benchmarks de CPU registrados.
+Ver TESTING.md — 81/81 (unidade + balanceamento + desempenho); compile-check OK; benchmarks de CPU registrados.

@@ -3,6 +3,21 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionamento semântico a partir da 0.1.0.
 
 ## [Unreleased]
+### Adicionado — Fase 2 (economia e progressão)
+- `ProgressionService`: moedas, inventário, venda manual/automática, ferramentas em ordem de nível, 7 melhorias de
+  oficina, 21 pesquisas em 5 categorias, 8 mineradores agregados, progresso offline e export/import.
+- Nível mínimo de ferramenta por material (`RequiredToolTier`), aplicado na destruição e com aviso no HUD.
+- `GameModeRules` Classic e Streamer. No Streamer a destruição dos espectadores paga, a venda é automática,
+  rende ×3 moedas e ×2 automação.
+- `AutomationDriver` (canteiro de escavação com orçamento), `MountainComposition` e `ProgressionSimulator` com metas
+  de ritmo em testes (`Category=Balance`).
+- Loja (Tab/B), carteira no HUD, viagem para a próxima montanha (N) e botões de moedas/espectador no painel F1.
+- Textos novos em en/pt-BR/es.
+### Alterado — Fase 2
+- Save formato **v2** (bloco `Progression`) com migração v1→v2. Saves do modo Streamer ficam nos slots 100+.
+- `MountainChanged` traz o material. `HitResult.TooHard`.
+- Preços e danos das ferramentas rebalanceados (BALANCING.md). `MaterialDatabase.defaultsVersion` = 2.
+- Campo `GameBootstrapper.gameMode` agora é enum (`Classic`/`Streamer`). `-mode streamer` na linha de comando.
 ### Verificado
 - Primeira execução no Unity 6000.0.85f2 LTS (Windows): wizard + cena Main + mineração, save/load, painel F1 e câmeras na Training Hill, sem erros de script, 550–600 FPS.
 - Billion Mountain no Editor: carrega em < 10 s, 400–500 FPS minerando, remoção em massa sem engasgo.

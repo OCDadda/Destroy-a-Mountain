@@ -21,13 +21,17 @@ Legenda: ✅ feito (código + testes) · 🟡 feito, validação no Editor pende
 - 🟡 Painel de desenvolvimento (F1)
 
 ## Fase 2 — Economia e progressão
-- ⬜ Inventário de recursos por material e venda
-- ⬜ Mountain Coins (`EconomyService`), loja, compra/desbloqueio de ferramentas
-- ⬜ Melhorias por ferramenta (poder, velocidade, área, crítico, sorte, multiplicador)
-- ⬜ Árvore de tecnologias (5 categorias) — dados + UI básica
-- ⬜ Mineração automática básica (mineradores agregados, sem um GameObject por unidade)
-- ⬜ Simulador headless de balanceamento (tempo até cada marco)
-- ⬜ Requisito de tier por material
+- ✅ Inventário de recursos por material e venda (manual ou automática) · 🟡 aba Inventário da loja
+- ✅ Mountain Coins (`ProgressionService`), compra de ferramentas em ordem de nível · 🟡 loja (Tab)
+- ✅ Melhorias da oficina (dano, velocidade, área, crítico, sorte, venda, automação), globais para todas as ferramentas
+- ✅ Árvore de pesquisa (5 categorias, 21 nós, pré-requisitos) · 🟡 aba Pesquisa
+- ✅ Mineração automática (8 mineradores agregados → `AutomationDriver` com orçamento) · 🟡 visual na montanha
+- ✅ Progresso offline (pesquisa "Turno da Noite") · 🟡 aviso no carregamento
+- ✅ Simulador headless de balanceamento + metas de ritmo travadas em testes
+- ✅ Requisito de nível de ferramenta por material · 🟡 aviso "precisa de X" no HUD
+- ✅ Modos Classic e Streamer (regras de economia próprias, saves separados)
+- ✅ Campanha: Training Hill → The Billion Mountain com progressão levada junto (tecla N) · 🟡
+- ✅ Save formato v2 com bloco de progressão e migração v1→v2
 
 ## Fase 3 — Streamer Mode
 - ⬜ `LocalApiServer` (HttpListener em 127.0.0.1, token, rate limit, validação), WebSocket de estado

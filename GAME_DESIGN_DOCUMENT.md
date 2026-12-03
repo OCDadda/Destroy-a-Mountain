@@ -68,7 +68,23 @@ eventos). Trocar de câmera nunca remove o controle permanentemente.
 Arquitetura por dados (`MountainDefinition`). MVP: Training Hill (100.000) e The Billion Mountain (1e9).
 Expansões: Rocky Hill, Iron, Frozen, Volcano, Crystal, Alien, The Final Mountain (1e12).
 
-## Streamer Mode (Fase 3)
+## Streamer Mode (Fase 3 — implementado, validação no Editor pendente)
+- **Painel F2:** status, regras, segurança, teste e espectadores. **F8:** parada de emergência.
+- **Faixas de presente** pelo valor virtual de UM presente: pequeno < 10, médio < 100, grande < 1.000,
+  enorme < 10.000, mega ≥ 10.000.
+- **Predefinição Equilibrado:**
+  - presentes destroem 1.000 blocos por moeda da plataforma, com ação cada vez maior por faixa: destruir →
+    explosão → laser → avalanche;
+  - cada 100 curtidas destroem 1.000 blocos;
+  - seguir dá ferramentas ×2 por 30 s; inscrição dá mineradores ×2 por 2 min;
+  - compartilhar dá 15 s de renda; raid gera uma avalanche;
+  - comandos: `!boom`, `!build`, `!hi`.
+- **Limites:**
+  - nenhuma ação passa de 5% da montanha;
+  - no máximo 240 ações/min, e o excesso é agrupado numa só;
+  - turbos chegam no máximo a ×10.
+
+
 Eventos de plataformas (gift, comentário/comando, like, follow) chegam por adaptadores externos/HTTP local,
 passam por regras configuráveis pelo streamer (ajuda/atrapalha, intensidade, cooldown, prioridade, limites) e
 executam ações de uma lista branca (DESTROY_BLOCKS, ADD_BLOCKS, TRIGGER_AVALANCHE, ACTIVATE_LASER...).

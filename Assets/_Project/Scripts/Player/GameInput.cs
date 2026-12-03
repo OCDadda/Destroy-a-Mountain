@@ -13,7 +13,7 @@ namespace DestroyAMountain.Player
     public sealed class GameInput
     {
 #if ENABLE_INPUT_SYSTEM
-        private readonly InputAction _move, _look, _lookPad, _jump, _sprint, _fire, _camera, _pause, _save, _load, _dev, _nextTool, _prevTool, _shop, _travel;
+        private readonly InputAction _move, _look, _lookPad, _jump, _sprint, _fire, _camera, _pause, _save, _load, _dev, _nextTool, _prevTool, _shop, _travel, _streamer, _emergency;
         private readonly InputAction[] _slots = new InputAction[9];
 
         public GameInput()
@@ -42,6 +42,8 @@ namespace DestroyAMountain.Player
             _shop = Button("Shop", "<Keyboard>/tab", "<Gamepad>/buttonNorth");
             _shop.AddBinding("<Keyboard>/b");
             _travel = Button("Travel", "<Keyboard>/n", null);
+            _streamer = Button("StreamerPanel", "<Keyboard>/f2", null);
+            _emergency = Button("StreamerEmergency", "<Keyboard>/f8", null);
             for (int i = 0; i < _slots.Length; i++) _slots[i] = Button("Slot" + (i + 1), "<Keyboard>/" + (i + 1), null);
 
             foreach (var a in All()) a.Enable();
@@ -59,6 +61,7 @@ namespace DestroyAMountain.Player
             yield return _move; yield return _look; yield return _lookPad; yield return _jump; yield return _sprint;
             yield return _fire; yield return _camera; yield return _pause; yield return _save; yield return _load;
             yield return _dev; yield return _nextTool; yield return _prevTool; yield return _shop; yield return _travel;
+            yield return _streamer; yield return _emergency;
             foreach (var s in _slots) yield return s;
         }
 
@@ -78,6 +81,8 @@ namespace DestroyAMountain.Player
         public bool PrevToolPressed => _prevTool.WasPressedThisFrame();
         public bool ShopPressed => _shop.WasPressedThisFrame();
         public bool TravelPressed => _travel.WasPressedThisFrame();
+        public bool StreamerPanelPressed => _streamer.WasPressedThisFrame();
+        public bool EmergencyPressed => _emergency.WasPressedThisFrame();
 
         public int SlotPressed()
         {
@@ -105,6 +110,8 @@ namespace DestroyAMountain.Player
         public bool PrevToolPressed => Input.GetKeyDown(KeyCode.Q);
         public bool ShopPressed => Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B);
         public bool TravelPressed => Input.GetKeyDown(KeyCode.N);
+        public bool StreamerPanelPressed => Input.GetKeyDown(KeyCode.F2);
+        public bool EmergencyPressed => Input.GetKeyDown(KeyCode.F8);
 
         public int SlotPressed()
         {

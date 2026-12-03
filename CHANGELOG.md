@@ -3,6 +3,23 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionamento semântico a partir da 0.1.0.
 
 ## [Unreleased]
+### Adicionado — Fase 3 (Streamer Mode)
+- Assembly puro `DAM.Streamer`:
+  - `StreamerEvent` (saneado), `StreamerEventQueue`, `EventDeduplicator`, `RateLimiter`;
+  - `StreamerRuleEngine` (prioridade, faixas de valor, comandos, "a cada N curtidas", recargas, limite por minuto
+    com agrupamento, teto por ação);
+  - `ActionRegistry` com 14 ações, `BuffTracker`, `RulePresets` (5), `StreamerJson`, `EventSimulator`,
+    `ViewerLeaderboard`, `StreamerWorldContext`.
+- `LocalApiServer` em 127.0.0.1:8787 (`/api/v1/events`, `/api/v1/state`, `/overlay`, `/api/v1/health`) com token,
+  rate limit, checagem de Host e limites de tamanho.
+- Overlay HTML para OBS.
+- Painel do streamer (F2): status, regras com CRUD, predefinições, segurança, import/export, simulador, ranking.
+- Parada de emergência (F8).
+- `ProgressionService.ToolDamageBoost` / `AutomationBoost` (temporários, não salvos).
+  - `AddCoins(..., countsAsIncome)` impede que o bônus de renda se retroalimente.
+- 24 testes de Streamer, um teste de localização das ações e o benchmark de 10.000 eventos.
+### Alterado — Fase 3
+- No modo Streamer, o crescimento acima do inicial e o teto agora vêm do `streamer.json` (painel F2 ▸ Segurança).
 ### Adicionado — Fase 2 (economia e progressão)
 - `ProgressionService`: moedas, inventário, venda manual/automática, ferramentas em ordem de nível, 7 melhorias de
   oficina, 21 pesquisas em 5 categorias, 8 mineradores agregados, progresso offline e export/import.

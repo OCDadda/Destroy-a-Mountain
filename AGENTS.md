@@ -13,7 +13,7 @@ Leia este arquivo e o `PROJECT_STATUS.md` no início de toda sessão. Atualize a
 
 ## Arquitetura (não quebrar)
 - Lógica de jogo vai em assemblies **puros** (`noEngineReferences: true`): Core, Voxels, Mountain, Save, Gameplay,
-  Localization. Eles não podem referenciar `UnityEngine`. Unity só em `DAM.Runtime`/`DAM.Editor`.
+  Localization, Streamer. Eles não podem referenciar `UnityEngine`. Unity só em `DAM.Runtime`/`DAM.Editor`.
 - C# **9.0** (compilador do Unity 6). O `CoreTests.csproj` fixa `LangVersion 9.0` — não suba.
 - Sem singletons globais novos: o `GameBootstrapper` é a raiz de composição; dependências são passadas explicitamente.
 - **O contador da montanha só muda via `MountainWorld.RemoveAt/RestoreAt/RestoreWholeChunk`** (chamados por

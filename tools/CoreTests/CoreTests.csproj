@@ -19,6 +19,7 @@
     <Compile Include="../../Assets/_Project/Scripts/Save/**/*.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Gameplay/**/*.cs" />
     <Compile Include="../../Assets/_Project/Scripts/Localization/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Streamer/**/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" />
   </ItemGroup>
   <ItemGroup>

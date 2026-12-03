@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using DestroyAMountain.Gameplay;
+using DestroyAMountain.Integrations;
 using DestroyAMountain.Mining;
 using DestroyAMountain.Mountain;
 using DestroyAMountain.Player;
@@ -69,6 +70,8 @@ namespace DestroyAMountain.Bootstrap
         private SaveController _saves;
         private VoxelChunkManager _chunks;
         private ShopPanel _shop;
+        private StreamerController _streamer;
+        private StreamerPanel _streamerPanel;
 
         public GameSession Session => _session;
 
@@ -211,6 +214,16 @@ namespace DestroyAMountain.Bootstrap
             _shop.Build(_session);
             _dev = gameObject.AddComponent<DevPanel>();
             _dev.Initialize(_session, _chunks, _saves);
+            if (rules.Id == GameModeRules.StreamerId)
+            {
+                // Streamer Mode: viewer events, rules, local API and overlay. The config lives next to the settings
+                // (not in the save slot) so the streamer's rules survive new games and travelling.
+                _streamer = new GameObject("Streamer").AddComponent<StreamerController>();
+                _streamer.Initialize(_session, toolController, _cameras, Application.persistentDataPath);
+                _streamerPanel = _streamer.gameObject.AddComponent<StreamerPanel>();
+                _streamerPanel.Initialize(_streamer, _session);
+                _dev.Streamer = _streamer;
+            }
 
             while (!_chunks.IsInitialBuildComplete)
             {
@@ -261,6 +274,16 @@ namespace DestroyAMountain.Bootstrap
 
             if (_input.ShopPressed) _shop.Toggle();
             if (_input.TravelPressed) TryTravel();
+            if (_input.StreamerPanelPressed)
+            {
+                if (_streamerPanel != null) _streamerPanel.Toggle();
+                else _session.Notify(_session.Loc.Get("streamer.only_streamer_mode"), NotificationKind.Warning);
+            }
+            if (_input.EmergencyPressed && _streamer != null)
+            {
+                if (_streamer.Engine.Paused) _streamer.Resume();
+                else _streamer.Emergency();
+            }
 
             if (_input.PausePressed)
             {
@@ -269,6 +292,7 @@ namespace DestroyAMountain.Bootstrap
                 Cursor.visible = true;
             }
             else if (Cursor.lockState != CursorLockMode.Locked && _input.FirePressed && !_shop.IsOpen && !IsPointerOverDevPanel() &&
+                     (_streamerPanel == null || !_streamerPanel.IsOpen) &&
                      !UiEventSystem.IsPointerOverUi())
             {
                 Cursor.lockState = CursorLockMode.Locked;

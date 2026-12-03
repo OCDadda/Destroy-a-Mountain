@@ -3,7 +3,7 @@
 ## Como rodar
 | O quê | Comando | Precisa de Unity? |
 |---|---|---|
-| Testes do núcleo (81) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
+| Testes do núcleo (105) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
 | Só rápidos | `dotnet test tools/CoreTests --filter "Category!=Slow&Category!=Performance"` | Não |
 | Benchmarks de CPU | `dotnet test tools/CoreTests --filter Category=Performance --logger "console;verbosity=detailed"` | Não |
 | Check de compilação dos scripts Unity | `dotnet build tools/UnityCompileCheck` | Não (não substitui o Editor) |
@@ -28,6 +28,10 @@
 | Progressão (Fase 2) | jogo novo; inventário e venda; fontes que pagam por modo (Classic × Streamer, Debug nunca); ferramentas em ordem; preço e efeito das melhorias; nível máximo e requisitos; pré-requisitos de pesquisa; Esteira → venda automática; mineradores e preço crescente; sorte só em raros; crítico; offline com teto; export/import; import ignora dados inválidos |
 | Nível por material / automação | destruição recusa material acima do nível; `MountainChanged` traz o material; `AutomationDriver` remove ~o esperado e credita; composição soma as unidades da montanha |
 | Save v2 | v1 → v2 com progressão vazia; progressão sobrevive ao round-trip do save |
+| Streamer: entrada | saneamento (markup/controle/limites), deduplicação com janela e memória limitada, fila limitada e thread-safe, rate limiter, parser da API (objeto/array/lixo/profundidade/limite), token |
+| Streamer: config | todas as predefinições só usam ações da lista branca e passam na validação; JSON ida-e-volta; ação desconhecida, `$type` e números absurdos neutralizados |
+| Streamer: regras | faixas de presente e escala por valor; teto por ação; curtidas acumulam; comando sem diferenciar maiúsculas + recarga por espectador; agrupamento sem perder presente e com crédito no ranking; turbos descartados no limite; reset exige permissão; pausa/pânico; turbos limitados e expiram; nomes ocultos |
+| Streamer: montanha real | presente destrói exatamente N e paga só no modo Streamer; turbos chegam à progressão e somem; 10.000 eventos + duplicado mantêm a consistência |
 | Balanceamento (`Category=Balance`) | metas de ritmo da Training Hill, Billion (Classic) e Billion (Streamer) — ver BALANCING.md |
 
 ## Resultados registrados
@@ -52,6 +56,29 @@ O cache das esferas agora é pré-aquecido no carregamento (antes o primeiro eve
 - Benchmark novo: composição da Billion Mountain em 65 ms (resistência média 3,04).
 - Remover 2M com crédito de progressão por `RemoveAt`: pior tick 7,5 ms, num único tick de 25k voxels.
 - Benchmarks antigos inalterados.
+
+**2026-12-03 — Fase 3, mesmo container:**
+- 105 testes passando. Compile-check OK com os 3 conjuntos de defines.
+- Benchmark novo: 10.000 eventos de live na Billion Mountain (preset Equilibrado, 250 eventos/frame).
+  - 3.640 frames simulados (60 s, por causa do agrupamento por minuto).
+  - Primeiro frame 23 ms, com JIT a frio. Pior frame depois disso: **6 ms**. Total de CPU: 290 ms.
+  - 247 ações executadas e 5.978 agrupadas.
+- `LocalApiServer` exercitado com requisições HTTP reais (curl). Atenção: foi no **.NET 8/Linux** (harness de
+  console), **não** no Mono da Unity.
+
+  | Caso | Resultado |
+  |---|---|
+  | `GET /api/v1/health` | ok |
+  | `POST` com 2 válidos + 1 inválido | `{"accepted":2,"invalid":1}` |
+  | `id` repetido | duplicado |
+  | token errado | 401 |
+  | token na query de um POST | 401 (POST exige cabeçalho) |
+  | `Host` estranho | recusado (o próprio `HttpListener` responde 404) |
+  | `/overlay` | 200 HTML |
+  | JSON inválido | 400 |
+  | corpo de 200 KB | 413 (depois do ajuste; antes 400) |
+  | rota desconhecida | 404 |
+  | 200 GETs seguidos | 164 × 200 e 36 × 429 (rate limit) |
 
 **Não medido ainda (exige Unity):** FPS em 1080p, tempo de cook de MeshCollider, custo de upload de mesh, GC por frame,
 memória em sessão longa. Procedimento na seção abaixo.
@@ -96,6 +123,32 @@ memória em sessão longa. Procedimento na seção abaixo.
     - F1 ▸ *Viewer destroys 10K*: as moedas sobem.
     - O save do Streamer é separado do Classic.
 12. Janela vertical (1080×1920): a loja se ajusta e a carteira fica abaixo do contador.
+
+## Checklist manual no Editor (Fase 3)
+1. GameBootstrapper ▸ Game Mode = Streamer ▸ Play.
+   - F2 abre o painel; o cursor fica livre e clicar no painel não volta a minerar.
+   - No modo Classic, F2 mostra um aviso.
+2. Aba Testar:
+   - "1 presente pequeno": cratera aleatória, mensagem no feed, moedas sobem;
+   - "Presente grande": laser com tremor de câmera;
+   - "Presente mega": avalanche em vários pontos;
+   - mirar na montanha + `!boom`: explosão onde você mira;
+   - "Seguir": "Ferramentas ×2", e o dano dobrado aparece no status;
+   - "!freeze" (predefinição Sabotagem): mineradores param.
+3. "10.000 eventos de uma vez": o jogo não trava; o status mostra eventos processados e ações agrupadas; o contador
+   cai em ondas por 1 minuto.
+4. **F8**: "Eventos pausados", a fila zera e os testes param de fazer efeito. F8 de novo retoma.
+5. Aba Regras: trocar de predefinição; editar a quantidade de uma regra, Aplicar e testar; duplicar, apagar, mover e
+   adicionar regra; fechar e reabrir o jogo e conferir que as regras ficaram (`streamer.json`).
+6. Aba Segurança: ligar o reset total pede confirmação; exportar, editar o arquivo e importar.
+7. Aba Status ▸ Ligar API. Testar no PowerShell:
+   - `Invoke-RestMethod http://127.0.0.1:8787/api/v1/health` responde ok;
+   - o exemplo de POST do API_DOCUMENTATION.md com o token copiado gera um efeito no jogo;
+   - o mesmo POST com token errado dá 401;
+   - repetir o mesmo `id` conta como duplicado.
+8. Copiar o link do overlay e colar no navegador (ou no OBS como Fonte de navegador, 480×600): contador, barra,
+   últimos eventos e top 5 atualizam; com "Ocultar nomes", aparecem os #apelidos.
+9. O firewall do Windows não deve perguntar nada (só 127.0.0.1). Se perguntar, registrar aqui.
 
 ## Performance — procedimento de medição (Fase 1 → 6)
 Unity Profiler + Memory Profiler na build Development Windows (`Destroy a Mountain ▸ Build`), Billion Mountain,

@@ -34,15 +34,20 @@ Legenda: ✅ feito (código + testes) · 🟡 feito, validação no Editor pende
 - ✅ Save formato v2 com bloco de progressão e migração v1→v2
 
 ## Fase 3 — Streamer Mode
-- ⬜ `LocalApiServer` (HttpListener em 127.0.0.1, token, rate limit, validação), WebSocket de estado
-- ⬜ `StreamerEventQueue` thread-safe + `EventDeduplicationService` (janela por eventId)
-- ⬜ `StreamerRuleEngine` + `ActionRegistry` (Command Pattern, ≥10 ações)
-- ⬜ Configuração de crescimento acima do inicial no painel do streamer (liga/desliga, teto, material)
-- ⬜ Painel de regras (CRUD, duplicar, ativar), presets, import/export JSON, confirmação de reset total
-- ⬜ Simulador de eventos (1 rosa, 100 rosas, 10.000 eventos, duplicado, desconexão)
-- ⬜ Rankings de espectadores (com ocultar nomes/limpar/não persistir), notificações
-- ⬜ Botão de emergência (pausar eventos, limpar fila, desligar API)
-- ⬜ Overlay HTML local para OBS
+- ✅ `StreamerEventQueue` thread-safe e limitada + `EventDeduplicator` (janela por id, memória limitada)
+- ✅ `StreamerRuleEngine` + `ActionRegistry` (Command Pattern, 14 ações), recargas, limite por minuto com agrupamento
+- ✅ Turbos/sabotagens temporários (`BuffTracker`) ligados à progressão
+- ✅ 5 predefinições (equilibrado, destruição, sabotagem, caos, cooperativo) + personalizado
+- ✅ Config JSON saneada, import/export sem segredo, confirmação explícita para reset total
+- ✅ Simulador de eventos (1, 100, 10.000, duplicado, curtidas, raid, comandos)
+- ✅ Ranking de espectadores (só em memória, ocultar nomes, limpar)
+- ✅ `LocalApiServer` (127.0.0.1, token, rate limit, Host, limites) · 🟡 validação no Windows
+- 🟡 Painel do streamer F2 (status, regras com CRUD, segurança, teste, espectadores) — IMGUI funcional
+- 🟡 Parada de emergência (F8): pausa, limpa fila, remove turbos, desliga API
+- 🟡 Overlay HTML para OBS (`/overlay`, polling de `/api/v1/state`)
+- ✅ Crescimento acima do inicial configurável no painel (liga/desliga, teto)
+- ⬜ WebSocket de estado (o overlay usa polling de 0,7 s por enquanto)
+- ⬜ Adaptadores prontos por plataforma (fora do jogo; dependem de APIs oficiais e termos de cada plataforma)
 
 ## Fase 4 — Polimento visual
 - ⬜ Modelos 3D das ferramentas, animações, sons (SFX por material), música

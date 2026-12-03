@@ -69,6 +69,28 @@ namespace DestroyAMountain.Tests
             }
         }
 
+        [Test]
+        public void EveryStreamerActionPresetAndTriggerIsTranslated()
+        {
+            var loc = LoadAll();
+            var registry = DestroyAMountain.Streamer.ActionRegistry.CreateDefault();
+            foreach (var lang in Localizer.SupportedLanguages)
+            {
+                loc.SetLanguage(lang);
+                foreach (var a in registry.All)
+                {
+                    AssertKey(loc, a.NameKey, lang);
+                    AssertKey(loc, a.AmountUnitKey, lang);
+                }
+                foreach (var p in DestroyAMountain.Streamer.RulePresets.All) AssertKey(loc, "streamer.preset." + p, lang);
+                AssertKey(loc, "streamer.preset." + DestroyAMountain.Streamer.RulePresets.Custom, lang);
+                foreach (var t in System.Enum.GetNames(typeof(DestroyAMountain.Streamer.StreamerEventType)))
+                    AssertKey(loc, "streamer.trigger." + t.ToLowerInvariant(), lang);
+                foreach (var t in System.Enum.GetNames(typeof(DestroyAMountain.Streamer.AmountScaling)))
+                    AssertKey(loc, "streamer.scaling." + t.ToLowerInvariant(), lang);
+            }
+        }
+
         private static void AssertKey(Localizer loc, string key, string lang) =>
             Assert.IsFalse(loc.Get(key).StartsWith("#"), lang + ": missing " + key);
 

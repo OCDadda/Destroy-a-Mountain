@@ -9,7 +9,8 @@
         "DAM.Mountain",
         "DAM.Save",
         "DAM.Gameplay",
-        "DAM.Localization"
+        "DAM.Localization",
+        "DAM.Streamer"
     ],
     "includePlatforms": [
         "Editor"

@@ -161,11 +161,13 @@ namespace DestroyAMountain.Gameplay
             return coins;
         }
 
-        public void AddCoins(double amount)
+        /// <param name="countsAsIncome">False for bonuses sized from the income itself (viewer income bonus), so they
+        /// do not inflate the income meter and compound.</param>
+        public void AddCoins(double amount, bool countsAsIncome = true)
         {
             if (!(amount > 0) || double.IsInfinity(amount)) return;
             Coins += amount;
-            TotalCoinsEarned += amount;
+            if (countsAsIncome) TotalCoinsEarned += amount;
         }
 
         private bool TrySpend(double price)
@@ -244,13 +246,20 @@ namespace DestroyAMountain.Gameplay
             }
         }
 
+        /// <summary>
+        /// Temporary multiplier on tool damage (Streamer Mode viewer boosts/sabotage). 1 = none. Not saved.
+        /// </summary>
+        public double ToolDamageBoost { get; set; } = 1;
+        /// <summary>Temporary multiplier on automation (0 = miners frozen by viewers). 1 = none. Not saved.</summary>
+        public double AutomationBoost { get; set; } = 1;
+
         public bool CanMine(ToolDefinitionData tool, byte material) =>
             tool != null && Materials.RequiredTierOf(material) <= tool.Tier;
 
         /// <summary>Damage of one hit (Swing) or per second (Continuous), before crits.</summary>
         public double ToolDamage(ToolDefinitionData tool)
         {
-            double d = tool.Damage * Stats[ProgressionStat.Damage];
+            double d = tool.Damage * Stats[ProgressionStat.Damage] * Math.Max(0, ToolDamageBoost);
             // Continuous tools have no swings: swing speed upgrades add damage per second instead.
             return tool.Mode == ToolUseMode.Continuous ? d * Stats[ProgressionStat.SwingSpeed] : d;
         }
@@ -371,7 +380,7 @@ namespace DestroyAMountain.Gameplay
             {
                 double dps = 0;
                 foreach (var m in Miners) dps += MinerCount(m.Id) * m.DamagePerSecond;
-                return dps * Stats[ProgressionStat.AutomationRate];
+                return dps * Stats[ProgressionStat.AutomationRate] * Math.Max(0, AutomationBoost);
             }
         }
 

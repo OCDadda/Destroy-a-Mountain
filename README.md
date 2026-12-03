@@ -5,7 +5,7 @@
 Jogo incremental 3D (Unity 6 + URP) sobre destruir uma montanha de **1.000.000.000** de unidades de material,
 com um **Streamer Mode** em que espectadores de lives ajudam ou atrapalham o progresso.
 
-Estado atual: **Fase 2 — Economia e progressão** (Fase 1 validada no Editor) (veja [PROJECT_STATUS.md](PROJECT_STATUS.md)).
+Estado atual: **Fase 3 — Streamer Mode** (Fases 1–2 validadas no Editor) (veja [PROJECT_STATUS.md](PROJECT_STATUS.md)).
 
 ## Requisitos
 
@@ -37,6 +37,13 @@ Modo de jogo: no mesmo objeto, **Game Mode** = *Classic* ou *Streamer* (ou `-mod
 separados. O Streamer é ajustado para lives: tudo que os espectadores destroem paga o streamer, a venda é automática
 e a renda é maior (detalhes em BALANCING.md).
 
+Modo Streamer: **F2** abre o painel do streamer.
+- Escolha uma predefinição de regras (Equilibrado, Destruição, Sabotagem, Caos ou Cooperativo) e ajuste as regras.
+- Teste com espectadores de mentira na aba *Testar*.
+- Para a live de verdade, ligue a API local e cole o link do overlay no OBS como *Fonte de navegador*.
+- Bots e conectores enviam os eventos para a API ([API_DOCUMENTATION.md](API_DOCUMENTATION.md)).
+- **F8** é a parada de emergência.
+
 Atualizou o projeto e o balanceamento mudou? Rode **Destroy a Mountain ▸ Setup Project** de novo: ele atualiza os
 assets de materiais/ferramentas (até lá o jogo usa os valores padrão do código e avisa no Console).
 
@@ -49,6 +56,8 @@ assets de materiais/ferramentas (até lá o jogo usa os valores padrão do códi
 | Trocar ferramenta | 1–9, Q/E | LB/RB |
 | Loja (ferramentas, oficina, automação, pesquisa, inventário) | Tab ou B | Y |
 | Viajar para a próxima montanha (após concluir a atual) | N | — |
+| Painel do streamer (modo Streamer) | F2 | — |
+| Parada de emergência dos eventos de live / retomar | F8 | — |
 | Alternar câmera (1ª pessoa → cinematográfica → automática) | C | Select |
 | Salvar / carregar | F5 / F9 | — |
 | Liberar cursor | Esc | Start |
@@ -80,6 +89,8 @@ Assets/_Project/
     Save/          DAM.Save         (puro)  formato versionado, checksum, escrita atômica, backup, migração
     Gameplay/      DAM.Gameplay     (puro)  ferramentas, medidor de taxa/ETA
     Localization/  DAM.Localization (puro)  tabelas por chave (en, pt-BR, es)
+    Streamer/      DAM.Streamer     (puro)  eventos de live, regras, ações (lista branca), limites, presets
+    Integrations/  (DAM.Runtime)    API local, StreamerController, overlay OBS
     Bootstrap/ World/ Player/ Tools/ Mining/ UI/ Settings/ Steam/   DAM.Runtime (Unity)
     Editor/        DAM.Editor       wizard de setup, builds
   Resources/Localization/  en.json, pt-BR.json, es.json

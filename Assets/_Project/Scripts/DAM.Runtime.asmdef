@@ -8,6 +8,7 @@
         "DAM.Save",
         "DAM.Gameplay",
         "DAM.Localization",
+        "DAM.Streamer",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.UI"

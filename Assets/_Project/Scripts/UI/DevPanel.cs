@@ -20,6 +20,9 @@ namespace DestroyAMountain.UI
         private float _fps;
         private Rect _rect = new Rect(20, 20, 380, 660);
 
+        /// <summary>Set in Streamer mode: the "viewer" button then goes through the real rule engine.</summary>
+        public Integrations.StreamerController Streamer { get; set; }
+
         public void Initialize(GameSession session, VoxelChunkManager chunks, SaveController saves)
         {
             _session = session;
@@ -64,6 +67,7 @@ namespace DestroyAMountain.UI
             if (GUILayout.Button("Reset prog.")) { prog.ResetToStart(); _session.SelectBestTool(); }
             GUILayout.EndHorizontal();
             if (GUILayout.Button("Viewer destroys 10K (External source)")) Viewer(10_000);
+            if (Streamer != null && GUILayout.Button("Simulated gift (rules, value 10)")) Streamer.Inject(Streamer.Simulator.Gift(10));
 
             GUILayout.Space(6);
             GUILayout.Label("Destroy (random surface)");
@@ -146,6 +150,7 @@ namespace DestroyAMountain.UI
         private void Announce(string key, string who, long units) =>
             _session.Notify(_session.Loc.Format(key, who, _session.Loc.Numbers.Grouped(units)), NotificationKind.Event);
 #else
+        public Integrations.StreamerController Streamer { get; set; }
         public void Initialize(GameSession session, VoxelChunkManager chunks, SaveController saves) { }
         public void Toggle() { }
 #endif

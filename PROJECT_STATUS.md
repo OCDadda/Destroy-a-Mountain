@@ -1,6 +1,6 @@
 # Status do projeto
 
-_Última atualização: 2026-12-03 — Fase 1 validada no Editor; **Fase 2 (economia/progressão/modo Streamer) implementada e testada fora da Unity**, validação no Editor pendente._
+_Última atualização: 2026-12-03 — Fases 1–2 validadas no Editor; **Fase 3 (Streamer Mode: regras, ações, API local, overlay, painel F2) implementada e testada fora da Unity**, validação no Editor pendente._
 
 ## Validação manual no Editor (usuário, Windows, Unity 6000.0.85f2 LTS, 2026-12-03)
 - Projeto aberto via "Add project from disk"; pacotes resolveram; TMP Essentials já presente ("Nothing to import").
@@ -35,7 +35,20 @@ _Última atualização: 2026-12-03 — Fase 1 validada no Editor; **Fase 2 (econ
   com modelo provisório e animação, partículas, contorno do alvo, HUD responsivo 16:9/9:16, save/autosave, painel dev,
   settings, wizard de setup e builds, interface de plataforma (Steam) offline.
 
-## Concluído (Fase 2 — código + testes, **validação no Editor pendente**)
+## Concluído (Fase 3 — código + testes, **validação no Editor pendente**)
+- `DAM.Streamer` (puro):
+  - eventos saneados, fila limitada thread-safe, deduplicação, rate limiter;
+  - motor de regras com prioridade, recargas, "a cada N curtidas", limite por minuto com agrupamento e teto por ação;
+  - 14 ações na lista branca, turbos/sabotagens temporários e 5 predefinições;
+  - config JSON segura, simulador de eventos e ranking só em memória.
+- Unity:
+  - `StreamerController` (drena 250 eventos/frame, grava `streamer.json` de forma atômica);
+  - `LocalApiServer` (127.0.0.1:8787, token, Host, limites);
+  - overlay HTML para o OBS;
+  - painel F2 (IMGUI) e parada de emergência F8.
+- 24 testes novos, mais um benchmark de 10k eventos (pior frame 6 ms depois do aquecimento).
+
+## Concluído (Fase 2 — validada pelo usuário no Editor em 2026-12-03)
 - Economia: moedas, inventário, venda manual/automática, ferramentas compradas em ordem, nível por material.
 - Oficina (7 melhorias), pesquisa (21 nós em 5 categorias), 8 mineradores automáticos agregados, progresso offline.
 - Modos Classic e Streamer (`GameModeRules`):
@@ -51,19 +64,29 @@ _Última atualização: 2026-12-03 — Fase 1 validada no Editor; **Fase 2 (econ
   usa os padrões do código até lá.
 
 ## Em desenvolvimento
-- Validação manual da Fase 2 no Editor (checklist em TESTING.md).
+- Validação manual da Fase 3 no Editor (checklist em TESTING.md).
 
 ## Próximas tarefas
-1. **[Manual, Editor]** Checklist da Fase 2 (TESTING.md):
-   - rodar o Setup de novo (atualiza os assets);
-   - loja, compra, nível por material, automação, save, viagem N, modo Streamer.
-2. Ajustar a interface da loja conforme o feedback (tamanho de fonte, cores, layout vertical).
-3. Fase 3: API local + regras de eventos do Streamer Mode, ligando presentes/likes às ações da lista branca.
-   - A destruição por espectadores já paga no modo Streamer.
-4. Medir FPS/memória com o Profiler e commitar `.meta`/`ProjectSettings/`.
+1. **[Manual, Editor]** Checklist da Fase 3 (TESTING.md):
+   - painel F2, simulador, F8, regras e persistência;
+   - API via PowerShell e overlay no navegador/OBS.
+2. Escolher a primeira plataforma de live para um adaptador.
+   - É uma ferramenta externa que traduz os eventos para a API. Verificar a API oficial e os termos da plataforma
+     antes de escrever qualquer coisa.
+3. WebSocket de estado (substituir o polling do overlay) e overlay configurável (posição, cores).
+4. Fase 4: polimento visual (VFX do laser/avalanche/explosão, sons) e UI comercial do painel.
+5. Medir FPS/memória com o Profiler e commitar `.meta`/`ProjectSettings/`.
 
 ## Bugs / riscos conhecidos
-- **Fase 2 não validada no Editor:**
+- **Fase 3 não validada no Editor:**
+  - `HttpListener` no Mono da Unity/Windows (prefixo `http://127.0.0.1:8787/`);
+  - painel IMGUI (layout, rolagem, campos numéricos);
+  - overlay no OBS;
+  - prompt do firewall (não deveria haver, por ser loopback);
+  - IL2CPP não testado: usar o backend Mono enquanto isso.
+- O painel do streamer é IMGUI (funcional, visual simples). A UI comercial fica para a Fase 4.
+- Os efeitos de laser, avalanche e explosão por enquanto são só a cratera + tremor de câmera (sem VFX dedicado).
+- **Fase 2 (validada pelo usuário):**
   - loja uGUI criada em código (`EventSystem` + `InputSystemUIInputModule.AssignDefaultActions` em runtime);
   - layout dos `LayoutGroup`;
   - fonte TMP em rich text (`<size>`, `<color>`);
@@ -100,6 +123,10 @@ _Última atualização: 2026-12-03 — Fase 1 validada no Editor; **Fase 2 (econ
 | Melhorias globais (oficina) em vez de por ferramenta | trocar de ferramenta não "zera" o investimento; ritmo mais previsível |
 | Progressão pertence ao slot do save | permite a campanha colina → bilhão levando o equipamento |
 | Modo Streamer com regras próprias e saves separados | pedido do usuário: farmar bem em lives sem desequilibrar o Classic |
+| Streamer Mode só existe no modo de jogo Streamer | Classic fica limpo; regras e API não afetam quem não faz live |
+| Eventos de live são dados; ações só da lista branca via `IStreamerActionContext` | requisito de segurança: nada externo executa código |
+| Limite por minuto agrupa em vez de descartar (ações escaláveis) | presentes são pagos pelos espectadores e não podem sumir; uma enxurrada vira poucas operações grandes |
+| Config do streamer fora do save (`streamer.json`) | as regras valem para todos os saves e montanhas; o token nunca vai junto num save compartilhado |
 | Moedas em `double` | valores chegam a centenas de bilhões; exatidão unitária não importa para economia (o contador da montanha continua `long` exato) |
 
 ## Dependências
@@ -107,4 +134,4 @@ Unity 6000.0 LTS · URP 17.0.x · Input System 1.11 · uGUI 2.0 (TMP) · Newtons
 Unity Test Framework · Burst/Collections/Mathematics (reservados para a Fase 6). Testes fora da Unity: .NET 8, NUnit 3.14, Newtonsoft 13.0.3.
 
 ## Resultados de testes
-Ver TESTING.md — 81/81 (unidade + balanceamento + desempenho); compile-check OK; benchmarks de CPU registrados.
+Ver TESTING.md — 105/105 (unidade + balanceamento + desempenho); compile-check OK; benchmarks de CPU registrados.

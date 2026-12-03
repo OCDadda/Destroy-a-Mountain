@@ -1,0 +1,14 @@
+{
+    "name": "DAM.Streamer",
+    "rootNamespace": "DestroyAMountain.Streamer",
+    "references": ["DAM.Core", "DAM.Voxels", "DAM.Mountain", "DAM.Gameplay"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["Newtonsoft.Json.dll"],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

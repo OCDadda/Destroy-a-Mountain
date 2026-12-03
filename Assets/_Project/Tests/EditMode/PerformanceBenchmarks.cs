@@ -149,5 +149,47 @@ namespace DestroyAMountain.Tests
             Assert.Less(worst, 100);
             TestMountains.AssertConsistent(_world);
         }
+    
+        [Test, Order(100)]
+        public void StreamerFloodPerFrameCost()
+        {
+            // 10,000 viewer events arriving at once (balanced preset), drained 250 per frame like the runtime does.
+            var scheduler = new VoxelOperationScheduler();
+            var edits = new MountainEditService(_world, scheduler, 77);
+            var prog = new ProgressionService(GameModeRules.Streamer(), _world.Materials, ToolCatalog.CreateDefault());
+            double t = 0;
+            var ctx = new DestroyAMountain.Streamer.StreamerWorldContext(_world, edits, prog, () => t);
+            var engine = new DestroyAMountain.Streamer.StreamerRuleEngine(DestroyAMountain.Streamer.ActionRegistry.CreateDefault(),
+                DestroyAMountain.Streamer.RulePresets.DefaultConfig(), ctx);
+            var queue = new DestroyAMountain.Streamer.StreamerEventQueue();
+            foreach (var e in new DestroyAMountain.Streamer.EventSimulator(5).Flood(10_000)) queue.TryEnqueue(e);
+            var batch = new System.Collections.Generic.List<DestroyAMountain.Streamer.StreamerEvent>();
+            double worst = 0, total = 0, first = 0;
+            int frames = 0;
+            var sw = new Stopwatch();
+            while ((queue.Count > 0 || scheduler.Count > 0 || engine.PendingCount > 0) && frames < 100_000)
+            {
+                sw.Restart();
+                batch.Clear();
+                queue.Drain(batch, 250);
+                foreach (var e in batch) engine.Process(e);
+                engine.Tick();
+                ctx.Tick();
+                scheduler.Tick(25_000);
+                double ms = sw.Elapsed.TotalMilliseconds;
+                if (frames == 0) first = ms; // includes JIT of every code path involved
+                else worst = System.Math.Max(worst, ms);
+                total += ms;
+                frames++;
+                t += 1.0 / 60;
+            }
+            TestContext.Progress.WriteLine("[bench] streamer flood 10k events: " + frames + " frames, first " + first.ToString("F1") +
+                                           " ms (JIT), worst after " + worst.ToString("F2") +
+                                           " ms, total " + total.ToString("F0") + " ms, actions " + engine.ActionsExecuted + ", merged " + engine.Merged +
+                                           ", destroyed " + engine.UnitsDestroyedByViewers);
+            Assert.Less(worst, 16, "steady-state frames must fit a 60 fps frame");
+            Assert.Less(first, 200, "first frame (cold) must not freeze the game");
+            Assert.IsTrue(_world.ValidateConsistency(out string err, deep: false), err);
+        }
     }
 }

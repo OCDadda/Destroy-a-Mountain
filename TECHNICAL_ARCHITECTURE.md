@@ -11,9 +11,14 @@
 │  World: VoxelChunkManager, VoxelChunkView, MaterialAtlas, Environment  │
 │  Player: GameInput, PlayerController, CameraDirector                   │
 │  Tools/Mining: ToolController, ToolViewModel, ImpactEffects, Highlight │
-│  UI: HudController, DevPanel   Settings   Steam (IPlatformServices)    │
+│  UI: HudController, ShopPanel, StreamerPanel (F2), DevPanel            │
+│  Integrations: StreamerController, LocalApiServer, OverlayPage         │
+│  Settings   Steam (IPlatformServices)                                  │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Assemblies puros (noEngineReferences) — testáveis com `dotnet test`    │
+│  DAM.Streamer   StreamerEvent, Queue, Deduplicator, RateLimiter,        │
+│                 RuleEngine, ActionRegistry/ações, BuffTracker,         │
+│                 RulePresets, StreamerJson, WorldContext, Leaderboard   │
 │  DAM.Gameplay   ToolDefinitionData, ToolCatalog, RateTracker           │
 │  DAM.Save       GameSaveData, SaveSerializer, SaveMigrator, FileStore   │
 │  DAM.Localization Localizer                                            │
@@ -155,20 +160,35 @@ DAMSAVE <sha256 do JSON>
 formatação numérica por idioma (`873.450.291` em pt-BR). Teste exige mesmas chaves em todos os idiomas.
 Migração futura para o pacote Unity Localization é mecânica (mesmas chaves).
 
-## 9. Contratos planejados — Streamer Mode (Fase 3)
-Ver `API_DOCUMENTATION.md` para o contrato HTTP/WebSocket. Núcleo planejado:
+## 9. Streamer Mode (Fase 3, `DAM.Streamer` puro + `Integrations` na Unity)
+Contrato HTTP em `API_DOCUMENTATION.md`.
 
-```csharp
-public interface IStreamerAction            // Command Pattern; uma classe por ação (DESTROY_BLOCKS, ADD_BLOCKS, ...)
-{
-    string Id { get; }                       // "DESTROY_BLOCKS"
-    ActionValidation Validate(ActionRequest r, StreamerLimits limits);
-    void Execute(ActionContext ctx, ActionRequest r);   // main thread; usa MountainEditService/GameSession
-}
-// Fluxo: Adapter externo → LocalApiServer (thread de rede) → validação/token/rate-limit/dedup
-//        → StreamerEventQueue (ConcurrentQueue limitada) → main thread: StreamerRuleEngine (regras do streamer)
-//        → ActionRegistry (lista branca) → IStreamerAction.Execute → VoxelOperationScheduler
+```text
+Adaptador externo ─HTTP→ LocalApiServer (thread de rede: loopback, Host, rate limit, token, tamanho, JSON)
+   → EventDeduplicator → StreamerEventQueue (lock, capacidade 10k)
+   → main thread, StreamerController.Update: até 250 eventos/frame → StreamerRuleEngine.Process
+   → ActionRegistry (lista branca) → StreamerAction.Execute(IStreamerActionContext)
+   → StreamerWorldContext → MountainEditService → VoxelOperationScheduler (orçamento por frame)
 ```
+
+- **`IStreamerActionContext`** é a única superfície que uma ação enxerga:
+  - destruir, explodir, avalanche, adicionar, reconstruir %, reset;
+  - turbo, renda, câmera e anúncio.
+  - Nada além disso: sem reflexão, sem comandos.
+- **`StreamerWorldContext`** (puro) implementa o contexto sobre o mundo e a progressão. Os efeitos de Unity (tremor,
+  HUD, ponto mirado) chegam por callbacks. Por isso a integração inteira é testável com uma montanha real.
+- **Turbos de espectadores** (`BuffTracker`):
+  - aplicados como `ProgressionService.ToolDamageBoost` e `AutomationBoost`;
+  - não são salvos;
+  - limitados a ×10 combinado e 600 s, com no máximo 32 ativos.
+- **Agrupamento:** quando o limite por minuto estoura, ações escaláveis somam as quantidades numa execução pendente,
+  limitada ao teto por ação e com crédito proporcional para cada espectador no ranking. Assim uma enxurrada vira
+  poucas operações grandes.
+- **Ranking:** só em memória, no máximo 2.000 espectadores (os mais antigos saem), com apelidos quando os nomes
+  estão ocultos.
+- **Config:** `persistentDataPath/streamer.json`, gravada de forma atômica (`.tmp` + move) e saneada ao carregar.
+- **Escopo:** o Streamer Mode só existe no modo de jogo Streamer. No Classic, F2 avisa.
+
 Adicionar ação = nova classe registrada; o núcleo não muda.
 
 ## 10. Riscos de performance e mitigação
@@ -177,6 +197,7 @@ Adicionar ação = nova classe registrada; o núcleo não muda.
 | Rebuild de chunk (≤5 ms) + cook de collider | orçamento por frame, colliders só perto | meshing em worker/Burst; `Physics.BakeMesh` em job |
 | Muitos chunks sujos num evento gigante | scheduler com orçamento; dirty dedup por flag | priorizar chunks visíveis |
 | Partículas em eventos massivos | 2 ParticleSystems com `maxParticles` fixo | qualidade por settings já existe |
+| Enxurrada de eventos de live | fila limitada, 250 eventos/frame, agrupamento por regra, teto por ação; 10k eventos: pior frame 6 ms (benchmark) | — |
 | Memória em lives de 24h | bitsets/dicts por chunk, sem alocação por hit no núcleo, RateTracker O(1) | teste de soak na Fase 6 |
 | GC na HUD | atualização de stats a 5 Hz | cache de strings por valor |
 | Montanhas ≥ 10B unidades | capacidade int por voxel (≤ 2^31) validada | aumentar grade ou `long` por voxel |

@@ -46,6 +46,9 @@ namespace DestroyAMountain.Mountain
 
         public float ResistanceOf(byte id) => _byId[id] != null ? _byId[id].Resistance : 1f;
 
+        /// <summary>Minimum tool tier that can damage the material (0 = any).</summary>
+        public int RequiredTierOf(byte id) => _byId[id] != null ? _byId[id].RequiredToolTier : 0;
+
         /// <summary>Ores sorted rarest first (higher VeinThreshold first) for generation priority.</summary>
         public List<MaterialDefinitionData> OresRarestFirst()
         {
@@ -66,6 +69,8 @@ namespace DestroyAMountain.Mountain
         public static MaterialCatalog CreateDefault()
         {
             var c = new MaterialCatalog();
+            // Columns: id, key, rarity, resistance, coins/unit, color (+ ore: min depth, threshold, scale, announce).
+            // Required tool tiers are assigned below (see BALANCING.md).
             c.Add(M(MaterialIds.Dirt, "dirt", MaterialRarity.Common, 1f, 1, 134, 96, 62));
             c.Add(M(MaterialIds.Sand, "sand", MaterialRarity.Common, 1f, 1, 230, 205, 140));
             c.Add(M(MaterialIds.Stone, "stone", MaterialRarity.Common, 2f, 2, 128, 132, 142));
@@ -79,8 +84,21 @@ namespace DestroyAMountain.Mountain
             c.Add(Ore(MaterialIds.Obsidian, "obsidian", MaterialRarity.Epic, 50f, 300, 52, 24, 80, 24, 0.80f, 0.09f, true));
             c.Add(Ore(MaterialIds.Alien, "alien", MaterialRarity.Legendary, 100f, 2000, 120, 255, 60, 30, 0.95f, 0.23f, true));
             c.Add(Ore(MaterialIds.EnergyCore, "energy_core", MaterialRarity.Mythic, 250f, 10000, 255, 60, 200, 36, 0.975f, 0.25f, true));
+            SetTier(c, MaterialIds.Stone, 1);
+            SetTier(c, MaterialIds.Coal, 1);
+            SetTier(c, MaterialIds.Iron, 2);
+            SetTier(c, MaterialIds.Copper, 2);
+            SetTier(c, MaterialIds.Silver, 3);
+            SetTier(c, MaterialIds.Gold, 3);
+            SetTier(c, MaterialIds.Crystal, 4);
+            SetTier(c, MaterialIds.Diamond, 5);
+            SetTier(c, MaterialIds.Obsidian, 5);
+            SetTier(c, MaterialIds.Alien, 6);
+            SetTier(c, MaterialIds.EnergyCore, 7);
             return c;
         }
+
+        private static void SetTier(MaterialCatalog c, byte id, int tier) => c.Get(id).RequiredToolTier = tier;
 
         private static MaterialDefinitionData M(byte id, string key, MaterialRarity rarity, float res, long value, byte r, byte g, byte b)
         {

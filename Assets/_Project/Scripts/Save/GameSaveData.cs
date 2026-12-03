@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DestroyAMountain.Gameplay;
 using DestroyAMountain.Mountain;
 
 namespace DestroyAMountain.Save
@@ -12,7 +13,8 @@ namespace DestroyAMountain.Save
     [Serializable]
     public sealed class GameSaveData
     {
-        public const int CurrentFormatVersion = 1;
+        /// <summary>v1: Phase 1 (mountain + player). v2: Phase 2 progression (coins, inventory, tools, upgrades, research, miners).</summary>
+        public const int CurrentFormatVersion = 2;
 
         public int FormatVersion = CurrentFormatVersion;
         public string GameVersion = "0.1.0";
@@ -22,6 +24,8 @@ namespace DestroyAMountain.Save
         public double PlayTimeSeconds;
         public MountainSnapshot Mountain;
         public PlayerSaveData Player = new PlayerSaveData();
+        /// <summary>Economy and progression (format v2+). Belongs to the save slot, so it carries over between mountains.</summary>
+        public ProgressionSaveData Progression = new ProgressionSaveData();
         /// <summary>Free-form numeric statistics (hits, voxels destroyed...).</summary>
         public Dictionary<string, long> Stats = new Dictionary<string, long>();
     }

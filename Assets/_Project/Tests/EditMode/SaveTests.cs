@@ -109,13 +109,55 @@ namespace DestroyAMountain.Tests
         [Test]
         public void MigratorUpgradesOldFormats()
         {
-            var migrator = new SaveMigrator(targetVersion: 2)
-                .Register(1, root => root["GameMode"] = "migrated");
+            int current = GameSaveData.CurrentFormatVersion;
+            var migrator = new SaveMigrator(targetVersion: current + 1)
+                .Register(current, root => root["GameMode"] = "migrated");
             var data = new GameSaveData { GameMode = "classic" };
-            string text = SaveSerializer.Serialize(data); // writes format 1
+            string text = SaveSerializer.Serialize(data); // writes the current format
             var back = SaveSerializer.Deserialize(text, migrator);
             Assert.AreEqual("migrated", back.GameMode);
-            Assert.AreEqual(2, back.FormatVersion);
+            Assert.AreEqual(current + 1, back.FormatVersion);
+        }
+
+        [Test]
+        public void V1Save_MigratesToV2_WithEmptyProgression()
+        {
+            // A Phase 1 save as written by 0.1.0 (no Progression block).
+            var json = "{\"FormatVersion\": 1, \"GameMode\": \"classic\", \"PlayTimeSeconds\": 42.0, " +
+                       "\"Player\": {\"ToolId\": \"iron_pickaxe\", \"HasPosition\": false}, \"Stats\": {\"hits\": 3}}";
+            var text = SaveSerializer.Magic + " " + SaveSerializer.Sha256Hex(json) + "\n" + json;
+            var data = SaveSerializer.Deserialize(text);
+            Assert.AreEqual(GameSaveData.CurrentFormatVersion, data.FormatVersion);
+            Assert.AreEqual(42.0, data.PlayTimeSeconds);
+            Assert.IsNotNull(data.Progression);
+            Assert.AreEqual(0, data.Progression.Coins);
+            CollectionAssert.AreEqual(new[] { "iron_pickaxe" }, data.Progression.OwnedTools);
+
+            var prog = new DestroyAMountain.Gameplay.ProgressionService(DestroyAMountain.Gameplay.GameModeRules.Classic(),
+                DestroyAMountain.Mountain.MaterialCatalog.CreateDefault(), DestroyAMountain.Gameplay.ToolCatalog.CreateDefault());
+            prog.Import(data.Progression);
+            Assert.IsTrue(prog.OwnsTool("iron_pickaxe"));
+            Assert.IsTrue(prog.OwnsTool("wooden_pickaxe"));
+        }
+
+        [Test]
+        public void ProgressionSurvivesSaveRoundTrip()
+        {
+            var prog = new DestroyAMountain.Gameplay.ProgressionService(DestroyAMountain.Gameplay.GameModeRules.Streamer(),
+                DestroyAMountain.Mountain.MaterialCatalog.CreateDefault(), DestroyAMountain.Gameplay.ToolCatalog.CreateDefault());
+            prog.AddCoins(1e7);
+            prog.BuyTool("stone_pickaxe");
+            prog.BuyMiner("drone");
+            prog.BuyUpgrade("sharpening");
+            var data = new GameSaveData { GameMode = "streamer", Progression = prog.Export() };
+            var back = SaveSerializer.Deserialize(SaveSerializer.Serialize(data));
+            var prog2 = new DestroyAMountain.Gameplay.ProgressionService(DestroyAMountain.Gameplay.GameModeRules.Streamer(),
+                DestroyAMountain.Mountain.MaterialCatalog.CreateDefault(), DestroyAMountain.Gameplay.ToolCatalog.CreateDefault());
+            prog2.Import(back.Progression);
+            Assert.AreEqual(prog.Coins, prog2.Coins, 1e-6);
+            Assert.AreEqual(1, prog2.MinerCount("drone"));
+            Assert.AreEqual(1, prog2.UpgradeLevel("sharpening"));
+            Assert.IsTrue(prog2.OwnsTool("stone_pickaxe"));
         }
 
         [Test]

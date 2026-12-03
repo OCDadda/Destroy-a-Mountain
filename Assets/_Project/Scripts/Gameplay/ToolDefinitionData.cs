@@ -45,19 +45,19 @@ namespace DestroyAMountain.Gameplay
             return new List<ToolDefinitionData>
             {
                 Pick("wooden_pickaxe", 1, 1, 0, 1, 160, 110, 60),
-                Pick("stone_pickaxe", 2, 5, 150, 1, 130, 130, 140),
-                Pick("iron_pickaxe", 3, 25, 2_500, 2, 200, 200, 210),
-                Pick("steel_pickaxe", 4, 100, 40_000, 2, 120, 150, 190),
-                Pick("diamond_pickaxe", 5, 500, 750_000, 3, 90, 255, 230),
+                Pick("stone_pickaxe", 2, 4, 400, 1, 130, 130, 140),
+                Pick("iron_pickaxe", 3, 15, 6_000, 2, 200, 200, 210),
+                Pick("steel_pickaxe", 4, 60, 90_000, 2, 120, 150, 190),
+                Pick("diamond_pickaxe", 5, 250, 10_000_000, 3, 90, 255, 230),
                 new ToolDefinitionData
                 {
-                    Id = "industrial_hammer", NameKey = "tool.industrial_hammer", Tier = 6, Damage = 2_500, HitsPerSecond = 1.2f,
-                    Reach = 6f, SpillRadius = 4, Price = 12_000_000, R = 230, G = 160, B = 40,
+                    Id = "industrial_hammer", NameKey = "tool.industrial_hammer", Tier = 6, Damage = 800, HitsPerSecond = 1.2f,
+                    Reach = 6f, SpillRadius = 4, Price = 150_000_000, R = 230, G = 160, B = 40,
                 },
                 new ToolDefinitionData
                 {
-                    Id = "jackhammer", NameKey = "tool.jackhammer", Tier = 7, Mode = ToolUseMode.Continuous, Damage = 5_000,
-                    Reach = 4f, SpillRadius = 3, Price = 60_000_000, R = 240, G = 200, B = 30,
+                    Id = "jackhammer", NameKey = "tool.jackhammer", Tier = 7, Mode = ToolUseMode.Continuous, Damage = 2_000,
+                    Reach = 4f, SpillRadius = 3, Price = 3_000_000_000, R = 240, G = 200, B = 30,
                 },
             };
         }

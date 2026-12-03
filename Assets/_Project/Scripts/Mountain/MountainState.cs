@@ -9,12 +9,15 @@ namespace DestroyAMountain.Mountain
         public readonly long Delta;          // negative = destroyed, positive = restored
         public readonly long Remaining;
         public readonly MiningSource Source;
+        /// <summary>Material of the affected voxel, or 0 when the change spans several materials (whole-chunk restore).</summary>
+        public readonly byte Material;
 
-        public MountainChanged(long delta, long remaining, MiningSource source)
+        public MountainChanged(long delta, long remaining, MiningSource source, byte material = 0)
         {
             Delta = delta;
             Remaining = remaining;
             Source = source;
+            Material = material;
         }
     }
 
@@ -54,22 +57,22 @@ namespace DestroyAMountain.Mountain
         public long DestroyedBy(MiningSource s) => _destroyedBySource[(int)s];
         public long RestoredBy(MiningSource s) => _restoredBySource[(int)s];
 
-        internal void RecordDestroyed(long units, MiningSource source)
+        internal void RecordDestroyed(long units, MiningSource source, byte material = 0)
         {
             if (units <= 0) return;
             RemainingUnits = SafeMath.SaturatingSub(RemainingUnits, units);
             TotalDestroyed = SafeMath.SaturatingAdd(TotalDestroyed, units);
             _destroyedBySource[(int)source] = SafeMath.SaturatingAdd(_destroyedBySource[(int)source], units);
-            Changed?.Invoke(new MountainChanged(-units, RemainingUnits, source));
+            Changed?.Invoke(new MountainChanged(-units, RemainingUnits, source, material));
         }
 
-        internal void RecordRestored(long units, MiningSource source)
+        internal void RecordRestored(long units, MiningSource source, byte material = 0)
         {
             if (units <= 0) return;
             RemainingUnits = SafeMath.SaturatingAdd(RemainingUnits, units);
             TotalRestored = SafeMath.SaturatingAdd(TotalRestored, units);
             _restoredBySource[(int)source] = SafeMath.SaturatingAdd(_restoredBySource[(int)source], units);
-            Changed?.Invoke(new MountainChanged(units, RemainingUnits, source));
+            Changed?.Invoke(new MountainChanged(units, RemainingUnits, source, material));
         }
 
         /// <summary>Restores counters from a save (the voxel delta must be applied separately).</summary>

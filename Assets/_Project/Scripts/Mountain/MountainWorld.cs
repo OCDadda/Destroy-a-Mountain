@@ -131,7 +131,7 @@ namespace DestroyAMountain.Mountain
             if (removed > 0)
             {
                 if (destroyed) Voxels.MarkVoxelDirty(p.X, p.Y, p.Z);
-                State.RecordDestroyed(removed, source);
+                State.RecordDestroyed(removed, source, material);
             }
             return removed;
         }
@@ -143,7 +143,7 @@ namespace DestroyAMountain.Mountain
             if (restored > 0)
             {
                 if (reappeared) Voxels.MarkVoxelDirty(p.X, p.Y, p.Z);
-                State.RecordRestored(restored, source);
+                State.RecordRestored(restored, source, chunk.CurrentMaterial(i));
             }
             return restored;
         }
@@ -171,7 +171,7 @@ namespace DestroyAMountain.Mountain
             if (added > 0)
             {
                 if (appeared) Voxels.MarkVoxelDirty(p.X, p.Y, p.Z);
-                State.RecordRestored(added, source);
+                State.RecordRestored(added, source, chunk.CurrentMaterial(i));
             }
             return added;
         }

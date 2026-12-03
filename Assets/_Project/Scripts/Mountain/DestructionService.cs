@@ -13,9 +13,12 @@ namespace DestroyAMountain.Mountain
         public readonly bool VoxelDestroyed;
         public readonly int VoxelRemaining;
         public readonly int VoxelCapacity;
+        /// <summary>True when the target needs a better tool (tier too low); nothing was removed.</summary>
+        public readonly bool TooHard;
 
-        public HitResult(bool hitSolid, byte material, long unitsRemoved, bool destroyed, int remaining, int capacity)
+        public HitResult(bool hitSolid, byte material, long unitsRemoved, bool destroyed, int remaining, int capacity, bool tooHard = false)
         {
+            TooHard = tooHard;
             HitSolid = hitSolid;
             Material = material;
             UnitsRemoved = unitsRemoved;
@@ -40,6 +43,11 @@ namespace DestroyAMountain.Mountain
         /// <summary>Maximum distance (voxels) that overflow damage may spill from the hit point.</summary>
         public int SpillRadius { get; set; } = 3;
 
+        /// <summary>
+        /// Tier of the tool dealing damage. Materials whose <c>RequiredToolTier</c> is higher cannot be damaged:
+        /// the target reports <see cref="HitResult.TooHard"/> and spill skips them. Default: no restriction.
+        /// </summary>
+        public int ToolTier { get; set; } = int.MaxValue;
         public DestructionService(MountainWorld world)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -52,6 +60,8 @@ namespace DestroyAMountain.Mountain
             if (!vw.TryLocate(voxel.X, voxel.Y, voxel.Z, out var chunk, out int idx) || !chunk.IsSolid(idx)) return default;
 
             byte mat = chunk.CurrentMaterial(idx);
+            if (_world.Materials.RequiredTierOf(mat) > ToolTier)
+                return new HitResult(true, mat, 0, false, chunk.RemainingAt(idx), chunk.Capacity(idx), tooHard: true);
             double budget = damagePoints + _carry;
             long totalRemoved = 0;
             bool targetDestroyed = false;
@@ -61,7 +71,9 @@ namespace DestroyAMountain.Mountain
             {
                 var p = voxel + offsets[k];
                 if (!vw.TryLocate(p.X, p.Y, p.Z, out var c, out int i) || !c.IsSolid(i)) continue;
-                float res = _world.Materials.ResistanceOf(c.CurrentMaterial(i));
+                byte m = c.CurrentMaterial(i);
+                if (k > 0 && _world.Materials.RequiredTierOf(m) > ToolTier) continue;
+                float res = _world.Materials.ResistanceOf(m);
                 double affordable = Math.Floor(budget / res);
                 if (affordable < 1)
                 {

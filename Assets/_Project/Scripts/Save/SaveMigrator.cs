@@ -8,11 +8,37 @@ namespace DestroyAMountain.Save
     /// <summary>
     /// Upgrades raw save JSON one version at a time (v1 -&gt; v2 -&gt; ...). Each step is a small pure
     /// function over the JSON tree, so old saves keep loading after the data model evolves.
-    /// Version 1 is the first public format, so no steps are registered yet.
     /// </summary>
     public sealed class SaveMigrator
     {
-        public static readonly SaveMigrator Default = new SaveMigrator();
+        public static readonly SaveMigrator Default = CreateDefault();
+
+        /// <summary>All registered steps up to <see cref="GameSaveData.CurrentFormatVersion"/>.</summary>
+        public static SaveMigrator CreateDefault() => new SaveMigrator()
+            .Register(1, MigrateV1ToV2);
+
+        /// <summary>
+        /// v1 -&gt; v2: adds the progression block. Phase 1 had no economy, so the player starts with no coins and
+        /// keeps only the tool that was equipped (older tiers are implied by the shop order).
+        /// </summary>
+        private static void MigrateV1ToV2(JObject root)
+        {
+            if (root["Progression"] is JObject) return;
+            string tool = root["Player"]?["ToolId"]?.Value<string>();
+            var owned = new JArray();
+            if (!string.IsNullOrEmpty(tool)) owned.Add(tool);
+            root["Progression"] = new JObject
+            {
+                ["Coins"] = 0.0,
+                ["TotalCoinsEarned"] = 0.0,
+                ["TotalResourcesCollected"] = 0.0,
+                ["OwnedTools"] = owned,
+                ["Upgrades"] = new JObject(),
+                ["Tech"] = new JArray(),
+                ["Miners"] = new JObject(),
+                ["Inventory"] = new JObject(),
+            };
+        }
 
         private readonly Dictionary<int, Action<JObject>> _steps = new Dictionary<int, Action<JObject>>();
 

@@ -1,7 +1,7 @@
 {
     "name": "DAM.Save",
     "rootNamespace": "DestroyAMountain.Save",
-    "references": ["DAM.Core", "DAM.Voxels", "DAM.Mountain"],
+    "references": ["DAM.Core", "DAM.Voxels", "DAM.Mountain", "DAM.Gameplay"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

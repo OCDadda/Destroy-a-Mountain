@@ -78,6 +78,8 @@ _Última atualização: 2026-12-03 — Fases 1–2 validadas no Editor; **Fase 3
 5. Medir FPS/memória com o Profiler e commitar `.meta`/`ProjectSettings/`.
 
 ## Bugs / riscos conhecidos
+- Corrigido em 2026-12-03: o modo Streamer não carregava (slot 100 fora do intervalo do `SaveFileStore`).
+  - Nunca tinha sido testado no Editor na Fase 2.
 - **Fase 3 não validada no Editor:**
   - `HttpListener` no Mono da Unity/Windows (prefixo `http://127.0.0.1:8787/`);
   - painel IMGUI (layout, rolagem, campos numéricos);
@@ -134,4 +136,4 @@ Unity 6000.0 LTS · URP 17.0.x · Input System 1.11 · uGUI 2.0 (TMP) · Newtons
 Unity Test Framework · Burst/Collections/Mathematics (reservados para a Fase 6). Testes fora da Unity: .NET 8, NUnit 3.14, Newtonsoft 13.0.3.
 
 ## Resultados de testes
-Ver TESTING.md — 105/105 (unidade + balanceamento + desempenho); compile-check OK; benchmarks de CPU registrados.
+Ver TESTING.md — 106/106 (unidade + balanceamento + desempenho); compile-check OK; benchmarks de CPU registrados.

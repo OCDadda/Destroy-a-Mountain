@@ -3,7 +3,7 @@
 ## Como rodar
 | O quê | Comando | Precisa de Unity? |
 |---|---|---|
-| Testes do núcleo (105) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
+| Testes do núcleo (106) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
 | Só rápidos | `dotnet test tools/CoreTests --filter "Category!=Slow&Category!=Performance"` | Não |
 | Benchmarks de CPU | `dotnet test tools/CoreTests --filter Category=Performance --logger "console;verbosity=detailed"` | Não |
 | Check de compilação dos scripts Unity | `dotnet build tools/UnityCompileCheck` | Não (não substitui o Editor) |
@@ -21,7 +21,7 @@
 | Consistência contador × voxels | `ValidateConsistency(deep)` ao fim de todos os testes acima |
 | Meshing | voxel isolado = 6 faces; laje 32×32 = 6 quads (greedy); materiais diferentes não mesclam; buraco abre faces; winding correto em toda a montanha |
 | Raycast de voxel | acerto, normal da face, distância, alcance |
-| Save | snapshot ida-e-volta exato; snapshot de outra montanha rejeitado; contador adulterado rejeitado; checksum detecta corrupção e truncamento; `.bak` recupera; ambos corrompidos → Corrupted; migração v1→v2; versão futura rejeitada |
+| Save | snapshot ida-e-volta exato; snapshot de outra montanha rejeitado; contador adulterado rejeitado; checksum detecta corrupção e truncamento; `.bak` recupera; ambos corrompidos → Corrupted; migração v1→v2; versão futura rejeitada; cada modo tem seu banco de slots (Classic 0–9, Streamer 100–109) |
 | Crescimento | desligado não passa do inicial; reconstrói buracos antes de crescer; teto respeitado; chunks acima da grade criados sob demanda; voxel de crescimento destruído some e não volta no reset; RestoreAll mantém o crescimento; mesh em chunk sem sólidos originais; voxel parcial exato; snapshot ida-e-volta com crescimento; payload v1 ainda carrega |
 | Localização | mesmas chaves em en/pt-BR/es; todo material/ferramenta/montanha traduzido; fallback; formatação pt-BR |
 | Gameplay | média móvel e reset após pausa; ETA com estagnação; progressão monotônica das ferramentas; formatação numérica |

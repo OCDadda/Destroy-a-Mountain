@@ -59,7 +59,7 @@ namespace DestroyAMountain.Bootstrap
                  "Each mode has its own save slots.")]
         public StartGameMode gameMode = StartGameMode.Classic;
         /// <summary>Save slots used by Streamer mode start here, so modes never share progress.</summary>
-        public const int StreamerSlotOffset = 100;
+        public const int StreamerSlotOffset = SaveFileStore.ModeSlotOffset;
 
         private SettingsManager _settings;
         private GameInput _input;

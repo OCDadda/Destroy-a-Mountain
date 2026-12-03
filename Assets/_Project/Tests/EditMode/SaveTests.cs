@@ -107,6 +107,21 @@ namespace DestroyAMountain.Tests
         }
 
         [Test]
+        public void EachModeHasItsOwnSlotBank()
+        {
+            var store = new SaveFileStore(_dir);
+            int streamer = SaveFileStore.ModeSlotOffset; // Streamer mode, slot 0
+            store.Save(0, new GameSaveData { PlayTimeSeconds = 1 });
+            store.Save(streamer, new GameSaveData { PlayTimeSeconds = 7 });
+            Assert.AreEqual(1, store.Load(0).Data.PlayTimeSeconds);
+            Assert.AreEqual(7, store.Load(streamer).Data.PlayTimeSeconds);
+            CollectionAssert.AreEquivalent(new[] { 0, streamer }, store.ExistingSlots());
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => store.PathFor(SaveFileStore.MaxSlots));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => store.PathFor(-1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => store.PathFor(SaveFileStore.ModeSlotOffset * SaveFileStore.MaxModes));
+        }
+
+        [Test]
         public void MigratorUpgradesOldFormats()
         {
             int current = GameSaveData.CurrentFormatVersion;

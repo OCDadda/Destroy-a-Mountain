@@ -31,6 +31,15 @@ namespace DestroyAMountain.Save
     public sealed class SaveFileStore
     {
         public const int MaxSlots = 10;
+        /// <summary>
+        /// Each game mode gets its own bank of <see cref="MaxSlots"/> slots, starting at a multiple of this offset
+        /// (Classic 0–9, Streamer 100–109), so modes never share progress.
+        /// </summary>
+        public const int ModeSlotOffset = 100;
+        public const int MaxModes = 4;
+
+        public static bool IsValidSlot(int slot) =>
+            slot >= 0 && slot < ModeSlotOffset * MaxModes && slot % ModeSlotOffset < MaxSlots;
         private readonly string _directory;
         private readonly SaveMigrator _migrator;
 
@@ -45,7 +54,7 @@ namespace DestroyAMountain.Save
 
         public string PathFor(int slot)
         {
-            if (slot < 0 || slot >= MaxSlots) throw new ArgumentOutOfRangeException(nameof(slot));
+            if (!IsValidSlot(slot)) throw new ArgumentOutOfRangeException(nameof(slot));
             return Path.Combine(_directory, "slot_" + slot + ".json");
         }
 
@@ -53,7 +62,9 @@ namespace DestroyAMountain.Save
 
         public IEnumerable<int> ExistingSlots()
         {
-            for (int i = 0; i < MaxSlots; i++) if (Exists(i)) yield return i;
+            for (int mode = 0; mode < MaxModes; mode++)
+                for (int i = 0; i < MaxSlots; i++)
+                    if (Exists(mode * ModeSlotOffset + i)) yield return mode * ModeSlotOffset + i;
         }
 
         public void Save(int slot, GameSaveData data)

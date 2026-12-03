@@ -18,6 +18,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 - `ProgressionService.ToolDamageBoost` / `AutomationBoost` (temporários, não salvos).
   - `AddCoins(..., countsAsIncome)` impede que o bônus de renda se retroalimente.
 - 24 testes de Streamer, um teste de localização das ações e o benchmark de 10.000 eventos.
+### Corrigido
+- O modo Streamer não carregava ("Specified argument was out of the range... Parameter name: slot").
+  - Causa: os saves do Streamer usam os slots 100+, e o `SaveFileStore` só aceitava 0–9.
+  - Correção: agora cada modo tem seu próprio banco de 10 slots (`ModeSlotOffset`) e há um teste para isso.
+  - Encontrado pelo usuário no Editor.
 ### Alterado — Fase 3
 - No modo Streamer, o crescimento acima do inicial e o teto agora vêm do `streamer.json` (painel F2 ▸ Segurança).
 ### Adicionado — Fase 2 (economia e progressão)

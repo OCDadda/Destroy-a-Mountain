@@ -1,8 +1,32 @@
 using System;
 using DestroyAMountain.Core;
+using DestroyAMountain.Voxels;
 
 namespace DestroyAMountain.Mountain
 {
+    /// <summary>
+    /// Rules for growing the mountain above its original size. Configured by the streamer
+    /// (Streamer Mode, Phase 3). Disabled by default: classic games never exceed the initial mountain.
+    /// </summary>
+    public sealed class GrowthSettings
+    {
+        /// <summary>When false, "add blocks" only rebuilds destroyed parts of the original mountain.</summary>
+        public bool AllowAboveInitial;
+        /// <summary>Hard cap on total units, as a multiple of the initial units (2.0 = up to 2 billion on the Billion Mountain).</summary>
+        public double MaxTotalFactor = 2.0;
+        /// <summary>Material used for growth voxels.</summary>
+        public byte Material = MaterialIds.Dirt;
+        /// <summary>Radius (voxels) of each growth pile before relocating.</summary>
+        public int PileRadius = 16;
+
+        public long MaxRemainingUnits(long initialUnits)
+        {
+            if (!AllowAboveInitial) return initialUnits;
+            double f = double.IsNaN(MaxTotalFactor) ? 1.0 : Math.Max(1.0, Math.Min(1000.0, MaxTotalFactor));
+            return SafeMath.MulFactor(initialUnits, f);
+        }
+    }
+
     /// <summary>
     /// High level API for mass edits used by events, automation and debug tools.
     /// All requests go through the budgeted scheduler so visual updates stay smooth.
@@ -14,12 +38,16 @@ namespace DestroyAMountain.Mountain
         private readonly DeterministicRandom _rng;
 
         public int DefaultRadius { get; set; } = 24;
+        public GrowthSettings Growth { get; } = new GrowthSettings();
 
         public MountainEditService(MountainWorld world, VoxelOperationScheduler scheduler, ulong seed)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
             _rng = new DeterministicRandom(seed);
+            // Warm the sphere caches at load time so the first big event does not pay for building them mid-stream.
+            SphereOffsets.Get(DefaultRadius);
+            SphereOffsets.Get(Growth.PileRadius);
         }
 
         public VoxelOperationScheduler Scheduler => _scheduler;
@@ -44,6 +72,26 @@ namespace DestroyAMountain.Mountain
         {
             if (units <= 0) return null;
             var op = RestoreUnitsOperation.Global(_world, units, source);
+            return _scheduler.Enqueue(op) ? op : null;
+        }
+
+        /// <summary>
+        /// "Add blocks" (viewer events): rebuilds destroyed original material first; the remainder grows the mountain
+        /// above its original size only when <see cref="Growth"/> allows it, up to the configured cap.
+        /// </summary>
+        public AddUnitsOperation AddUnits(long units, MiningSource source)
+        {
+            if (units <= 0) return null;
+            Func<long, GrowUnitsOperation> grow = null;
+            if (Growth.AllowAboveInitial)
+            {
+                long cap = Growth.MaxRemainingUnits(_world.State.InitialUnits);
+                byte mat = Growth.Material;
+                int radius = Growth.PileRadius;
+                ulong seed = _rng.NextULong();
+                grow = rest => new GrowUnitsOperation(_world, rest, source, mat, cap, radius, seed);
+            }
+            var op = new AddUnitsOperation(_world, units, source, grow);
             return _scheduler.Enqueue(op) ? op : null;
         }
 

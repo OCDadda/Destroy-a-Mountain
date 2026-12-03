@@ -6,6 +6,7 @@
   "hud.remaining": "{0} BLOQUES RESTANTES",
   "hud.destroyed": "Destruidos: {0}",
   "hud.restored": "Reconstruidos: {0}",
+  "hud.growth": "Sobre el tamaño original: +{0}",
   "hud.coins": "Mountain Coins: {0}",
   "hud.mining_speed": "Velocidad de minería: {0} bloques/s",
   "hud.auto_mining": "Minería automática: {0} bloques/s",

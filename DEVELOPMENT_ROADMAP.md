@@ -15,6 +15,7 @@ Legenda: ✅ feito (código + testes) · 🟡 feito, validação no Editor pende
 - ✅ Greedy meshing · 🟡 upload de mesh/colliders sob demanda
 - 🟡 Picareta básica (+ 6 ferramentas de teste), modelo provisório com animação de golpe, partículas
 - 🟡 HUD (contador animado, %, barra, stats, ETA, último evento, notificações, layout horizontal/vertical)
+- ✅ Crescimento acima do inicial (configurável, teto, save v2) · 🟡 visual/painel F1
 - ✅ Save versionado (checksum, atômico, backup, migração) · 🟡 autosave/F5/F9 no jogo
 - ✅ Localização en/pt-BR/es
 - 🟡 Painel de desenvolvimento (F1)
@@ -32,6 +33,7 @@ Legenda: ✅ feito (código + testes) · 🟡 feito, validação no Editor pende
 - ⬜ `LocalApiServer` (HttpListener em 127.0.0.1, token, rate limit, validação), WebSocket de estado
 - ⬜ `StreamerEventQueue` thread-safe + `EventDeduplicationService` (janela por eventId)
 - ⬜ `StreamerRuleEngine` + `ActionRegistry` (Command Pattern, ≥10 ações)
+- ⬜ Configuração de crescimento acima do inicial no painel do streamer (liga/desliga, teto, material)
 - ⬜ Painel de regras (CRUD, duplicar, ativar), presets, import/export JSON, confirmação de reset total
 - ⬜ Simulador de eventos (1 rosa, 100 rosas, 10.000 eventos, duplicado, desconexão)
 - ⬜ Rankings de espectadores (com ocultar nomes/limpar/não persistir), notificações

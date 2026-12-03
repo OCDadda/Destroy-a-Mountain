@@ -250,6 +250,8 @@ namespace DestroyAMountain.UI
             var sb = new System.Text.StringBuilder(256);
             sb.AppendLine(loc.Format("hud.destroyed", nf.Grouped(state.TotalDestroyed)));
             sb.AppendLine(loc.Format("hud.restored", nf.Grouped(state.TotalRestored)));
+            if (state.RemainingUnits > state.InitialUnits)
+                sb.AppendLine(loc.Format("hud.growth", nf.Grouped(state.RemainingUnits - state.InitialUnits)));
             sb.AppendLine(loc.Format("hud.mining_speed", nf.Grouped((long)_session.PlayerRate.Rate)));
             sb.AppendLine(loc.Format("hud.current_tool", loc.Get(_session.CurrentTool.NameKey)));
             sb.Append(etaText);

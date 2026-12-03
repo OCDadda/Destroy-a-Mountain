@@ -23,7 +23,7 @@ namespace DestroyAMountain.Mountain
             var gen = new ProceduralMountainGenerator(def, materials);
             var sizeInChunks = new Int3(
                 (def.Width + VoxelChunk.Size - 1) / VoxelChunk.Size,
-                (def.Height + VoxelChunk.Size - 1) / VoxelChunk.Size,
+                (def.Height + def.GrowthHeadroom + VoxelChunk.Size - 1) / VoxelChunk.Size,
                 (def.Depth + VoxelChunk.Size - 1) / VoxelChunk.Size);
             var world = new VoxelWorld(sizeInChunks);
 
@@ -64,7 +64,7 @@ namespace DestroyAMountain.Mountain
                 world.SetChunk(c);
             }
 
-            return new MountainWorld(def, materials, gen, world, (int)solid, (int)baseCap);
+            return new MountainWorld(def, materials, gen, world, (int)solid, (int)baseCap, def.Height + def.GrowthHeadroom);
         }
     }
 }

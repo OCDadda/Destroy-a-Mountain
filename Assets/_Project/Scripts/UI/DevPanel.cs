@@ -73,6 +73,19 @@ namespace DestroyAMountain.UI
             if (GUILayout.Button("Reset")) { _session.Edits.ResetMountain(MiningSource.Debug); _session.Notify(_session.Loc.Get("event.mountain_reset"), NotificationKind.Event); }
             GUILayout.EndHorizontal();
 
+            var growth = _session.Edits.Growth;
+            GUILayout.BeginHorizontal();
+            growth.AllowAboveInitial = GUILayout.Toggle(growth.AllowAboveInitial, "Allow growth > initial");
+            GUILayout.Label("max x" + growth.MaxTotalFactor.ToString("F1"));
+            if (GUILayout.Button("-", GUILayout.Width(24))) growth.MaxTotalFactor = System.Math.Max(1.0, growth.MaxTotalFactor - 0.5);
+            if (GUILayout.Button("+", GUILayout.Width(24))) growth.MaxTotalFactor = System.Math.Min(100.0, growth.MaxTotalFactor + 0.5);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Add 100K")) Add(100_000);
+            if (GUILayout.Button("Add 10M")) Add(10_000_000);
+            if (GUILayout.Button("Add 100M")) Add(100_000_000);
+            GUILayout.EndHorizontal();
+
             GUILayout.Space(6);
             if (GUILayout.Button("Unlock all tools")) _session.UnlockAllTools();
             if (GUILayout.Button("Check consistency (slow)"))
@@ -99,6 +112,13 @@ namespace DestroyAMountain.UI
         {
             if (_session.Edits.RemoveAnywhere(units, MiningSource.Debug, radius) != null)
                 Announce("event.destroyed_blocks", "DEV", units);
+        }
+
+        /// <summary>"Add blocks" as a viewer event would do it: rebuild first, then grow if allowed.</summary>
+        private void Add(long units)
+        {
+            if (_session.Edits.AddUnits(units, MiningSource.Debug) != null)
+                Announce("event.added_blocks", "DEV", units);
         }
 
         private void Restore(long units)

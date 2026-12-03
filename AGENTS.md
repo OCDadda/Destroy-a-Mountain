@@ -21,8 +21,11 @@ Leia este arquivo e o `PROJECT_STATUS.md` no início de toda sessão. Atualize a
   `Remaining == Initial − TotalDestroyed + TotalRestored == Σ chunk.RemainingUnits`.
 - Edições em massa passam pelo `VoxelOperationScheduler` com orçamento por frame. Nada de milhões de operações num frame.
 - Nunca um GameObject por voxel. Nunca física por unidade destruída.
-- Reconstrução restaura apenas material original (≤ montanha inicial). Crescimento acima do inicial é decisão
-  de design pendente (ver PROJECT_STATUS).
+- Reconstrução (`RestoreUnitsOperation`) restaura apenas material original. **Crescimento acima do inicial**
+  (decidido em 2026-12-02: permitido, configurável pelo streamer) só acontece via `MountainEditService.AddUnits`
+  quando `GrowthSettings.AllowAboveInitial` está ligado, limitado por `MaxTotalFactor`. Voxels de crescimento
+  ocupam só células que eram ar no original, ficam numa camada separada do chunk e somem ao serem destruídos
+  (nunca são "reconstruídos"). Desligado por padrão (Classic nunca passa do inicial).
 - Saves guardam seed + deltas por chunk, nunca a grade inteira. Mudou o formato? Incremente
   `GameSaveData.CurrentFormatVersion` e registre um passo no `SaveMigrator` + teste.
 - Mudou a geração procedural (ruído, thresholds, formato)? Isso **invalida saves** da mesma montanha (o snapshot

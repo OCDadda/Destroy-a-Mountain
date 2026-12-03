@@ -1,10 +1,10 @@
 # Status do projeto
 
-_Última atualização: 2026-12-02 — Fase 1 implementada; validação no Unity Editor pendente._
+_Última atualização: 2026-12-03 — Fase 1 implementada + crescimento acima do tamanho inicial; validação no Unity Editor pendente._
 
 ## Ambiente desta sessão
 - **Unity não está instalado no ambiente do agente.** Nada foi executado no Editor; não há build gerada.
-- Verificado aqui: `dotnet test tools/CoreTests` (46/46) e `dotnet build tools/UnityCompileCheck` (scripts runtime
+- Verificado aqui: `dotnet test tools/CoreTests` (57/57) e `dotnet build tools/UnityCompileCheck` (scripts runtime
   compilam contra UnityEngine 2021.3 + stubs dos pacotes). Scripts de Editor **não** foram compilados.
 - Registry da Unity inacessível daqui: versões do `Packages/manifest.json` escolhidas para 6000.0 LTS sem verificação.
 
@@ -13,6 +13,11 @@ _Última atualização: 2026-12-02 — Fase 1 implementada; validação no Unity
   operações em massa retomáveis com orçamento, reconstrução (local, global, %, reset) limitada ao original,
   greedy meshing, raycast de voxel, snapshot delta comprimido, save atômico com checksum/backup/migração,
   localização en/pt-BR/es, medidor de taxa/ETA, catálogo de 13 materiais e 7 ferramentas.
+- **Crescimento acima de 1 bilhão** (decisão do usuário em 2026-12-02): `AddUnits` reconstrói buracos primeiro e
+  depois faz a montanha crescer, se o streamer permitir, até `MaxTotalFactor` × inicial. Há 32 camadas livres acima
+  da grade original e os chunks são criados sob demanda. O payload do save foi para a v2, que ainda lê a v1.
+  Configuração provisória em `settings.json` (`allowGrowthAboveInitial`, `maxGrowthFactor`) e no painel F1. Na Fase 3
+  ela vai para o painel do Streamer Mode, com confirmação explícita.
 - Camada Unity (escrita, compile-checked, **não testada no Editor**): bootstrapper, chunk manager com pool e colliders
   por proximidade, atlas de cores, ambiente estilizado, jogador FPS, câmeras (FP/cinematográfica/auto), ferramenta
   com modelo provisório e animação, partículas, contorno do alvo, HUD responsivo 16:9/9:16, save/autosave, painel dev,
@@ -35,6 +40,9 @@ _Última atualização: 2026-12-02 — Fase 1 implementada; validação no Unity
 - Raio de colliders: se o jogador correr muito rápido para longe da área com colliders, pode atravessar chunks distantes
   ainda sem collider (atualização a cada 0,25 s, raio 72) — baixo risco a 10 m/s.
 - Pior rebuild de chunk ~4,7 ms (CPU de servidor) pode exceder o orçamento de 4 ms num frame isolado.
+- O crescimento é limitado pelo espaço físico: a pegada da grade original mais 32 camadas acima. Na Billion
+  Mountain isso cabe centenas de milhões de unidades extras. Fatores muito altos (ex.: 10×) param quando o espaço
+  acaba, e `AddUnitsOperation.ProcessedUnits` informa quanto realmente entrou.
 - Alterar parâmetros de geração invalida saves existentes da mesma montanha (detectado e avisado, não corrompe).
 
 ## Decisões arquiteturais
@@ -48,7 +56,7 @@ _Última atualização: 2026-12-02 — Fase 1 implementada; validação no Unity
 | Colliders só perto do jogador | cook de MeshCollider é o custo dominante de rebuild |
 | Atlas 32×2 + um material | um único material para a montanha, cores estilizadas, grama no topo sem textura |
 | Localização própria por chaves (JSON) | testável fora da Unity; migração para Unity Localization é mecânica |
-| Reconstrução nunca excede o original (por enquanto) | consistência visual; crescimento acima de 1e9 exige "camadas extras" — **decisão pendente** para a Fase 3 |
+| Crescimento acima do inicial: permitido, configurável pelo streamer (padrão desligado) | decisão do usuário; camada `added` separada do material original mantém a reconstrução e o save simples |
 | Formato de save JSON + blobs deflate base64 | legível, versionável, compacto |
 
 ## Dependências
@@ -56,4 +64,4 @@ Unity 6000.0 LTS · URP 17.0.x · Input System 1.11 · uGUI 2.0 (TMP) · Newtons
 Unity Test Framework · Burst/Collections/Mathematics (reservados para a Fase 6). Testes fora da Unity: .NET 8, NUnit 3.14, Newtonsoft 13.0.3.
 
 ## Resultados de testes
-Ver TESTING.md — 46/46 no núcleo; compile-check OK; benchmarks de CPU registrados.
+Ver TESTING.md — 57/57 no núcleo; compile-check OK; benchmarks de CPU registrados.

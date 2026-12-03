@@ -48,6 +48,10 @@ Regra: dependências só apontam para baixo. Nada abaixo de `DAM.Runtime` conhec
 - `Dictionary<int,int>` de dano parcial (unidades removidas) — só os voxels "mordidos".
 - `RemainingUnits` agregado por chunk.
 
+- `byte[]` de **crescimento** (alocado sob demanda): material de voxels adicionados em células que eram ar no
+  original. Cada um tem `BaseCapacity` unidades; ao ser destruído, a célula volta a ser ar.
+  `RemainingOriginalUnits` / `MissingOriginalUnits` separam o original do crescimento.
+
 Consequências: reconstruir = limpar bits/dano; salvar = gravar só bitset + parciais dos chunks modificados;
 regiões agregadas (chunk inteiro) podem ser restauradas em O(1).
 
@@ -87,6 +91,10 @@ Atribuição por origem: `MiningSource` = Player, Automation, External, Debug, E
   esgota, relocaliza para outro ponto da superfície.
 - `RestoreUnitsOperation`: local (esfera) ou global (chunks modificados de baixo para cima; chunk inteiro de uma
   vez quando cabe — caminho agregado).
+- `GrowUnitsOperation`: cresce acima do original. Preenche células vazias e apoiadas perto de pontos da superfície
+  e respeita `MaxBuildHeight` (altura original + `GrowthHeadroom`) e o teto `GrowthSettings.MaxRemainingUnits`.
+- `AddUnitsOperation` ("adicionar blocos"): reconstrução global primeiro; o que sobra vira crescimento, se permitido.
+  Medido na Billion Mountain: +250M (105M reconstruídos + 145M de crescimento) em 104 frames, pior tick 5,9 ms.
 - `VoxelOperationScheduler`: FIFO com capacidade máxima e orçamento por tick (`GameSession.VoxelBudgetPerFrame`).
 - Medido: remover 5M unidades = 2 frames com orçamento de 25k voxels (pior tick 4 ms em CPU de servidor 2,1 GHz).
 
@@ -104,6 +112,8 @@ Arquivo `slot_N.json`:
 DAMSAVE <sha256 do JSON>
 { "FormatVersion": 1, "Mountain": { "MountainId", "Seed", contadores..., "Chunks": [{X,Y,Z,Data(base64 deflate)}] }, "Player": {...}, "Stats": {...} }
 ```
+- Payload de chunk v2 = bitset + parciais + voxels de crescimento (a v1 continua legível). Chunks acima da
+  montanha original são criados ao aplicar o snapshot.
 - Escrita atômica: `.tmp` + flush → `File.Replace` mantendo `.bak`. Leitura cai para `.bak` se o checksum falhar.
 - `SaveMigrator`: passos JSON v→v+1. Saves de versão futura são recusados.
 - Snapshot é validado ao aplicar (montanha/seed/unidades iniciais e soma dos voxels == contador gravado).

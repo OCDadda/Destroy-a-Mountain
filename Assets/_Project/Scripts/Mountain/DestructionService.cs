@@ -51,7 +51,7 @@ namespace DestroyAMountain.Mountain
             var vw = _world.Voxels;
             if (!vw.TryLocate(voxel.X, voxel.Y, voxel.Z, out var chunk, out int idx) || !chunk.IsSolid(idx)) return default;
 
-            byte mat = chunk.Materials[idx];
+            byte mat = chunk.CurrentMaterial(idx);
             double budget = damagePoints + _carry;
             long totalRemoved = 0;
             bool targetDestroyed = false;
@@ -61,7 +61,7 @@ namespace DestroyAMountain.Mountain
             {
                 var p = voxel + offsets[k];
                 if (!vw.TryLocate(p.X, p.Y, p.Z, out var c, out int i) || !c.IsSolid(i)) continue;
-                float res = _world.Materials.ResistanceOf(c.Materials[i]);
+                float res = _world.Materials.ResistanceOf(c.CurrentMaterial(i));
                 double affordable = Math.Floor(budget / res);
                 if (affordable < 1)
                 {

@@ -88,5 +88,31 @@ namespace DestroyAMountain.Tests
             Assert.Less(text.Length, 50 * 1024 * 1024);
             TestMountains.AssertConsistent(_world);
         }
+    
+        [Test, Order(4)]
+        public void GrowthAboveInitialPerFrameCost()
+        {
+            var edits = new MountainEditService(_world, new VoxelOperationScheduler(), 13);
+            edits.Growth.AllowAboveInitial = true;
+            edits.Growth.MaxTotalFactor = 1.5;
+            long before = _world.State.RemainingUnits;
+            var op = edits.AddUnits(250_000_000, MiningSource.External);
+            int frames = 0;
+            double worst = 0;
+            var total = Stopwatch.StartNew();
+            while (edits.Scheduler.Count > 0 && frames < 20_000)
+            {
+                var sw = Stopwatch.StartNew();
+                edits.Scheduler.Tick(25_000);
+                worst = System.Math.Max(worst, sw.Elapsed.TotalMilliseconds);
+                frames++;
+            }
+            TestContext.Progress.WriteLine("[bench] add 250M units (rebuild " + (op.RestoredUnits / 1_000_000) + "M + grow " + (op.GrownUnits / 1_000_000) +
+                                           "M): " + frames + " frames @25k, worst tick " + worst.ToString("F2") + " ms, total " + total.ElapsedMilliseconds +
+                                           " ms, remaining " + (_world.State.RemainingUnits / 1_000_000) + "M");
+            Assert.AreEqual(before + op.ProcessedUnits, _world.State.RemainingUnits);
+            Assert.Less(worst, 100);
+            TestMountains.AssertConsistent(_world);
+        }
     }
 }

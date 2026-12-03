@@ -37,7 +37,8 @@ namespace DestroyAMountain.Mountain
     /// </summary>
     public static class MountainSnapshotCodec
     {
-        private const byte PayloadVersion = 1;
+        /// <summary>v1: destroyed bits + partial damage. v2: + growth (added) voxels. v1 is still readable.</summary>
+        private const byte PayloadVersion = 2;
 
         public static MountainSnapshot Capture(MountainWorld world)
         {
@@ -79,13 +80,15 @@ namespace DestroyAMountain.Mountain
             if (snap.InitialUnits != world.State.InitialUnits)
                 throw new InvalidDataException("Snapshot initial units mismatch (mountain definition changed?)");
 
-            foreach (var c in world.Voxels.Chunks()) c.RestoreAll();
+            foreach (var c in world.Voxels.Chunks()) c.ResetToOriginal();
             if (snap.Chunks != null)
             {
                 foreach (var delta in snap.Chunks)
                 {
-                    var chunk = world.Voxels.GetChunk(delta.X, delta.Y, delta.Z);
-                    if (chunk == null) throw new InvalidDataException("Snapshot references an empty chunk");
+                    if (!world.Voxels.InChunkBounds(delta.X, delta.Y, delta.Z))
+                        throw new InvalidDataException("Snapshot references a chunk outside the mountain");
+                    // Chunks above the original mountain exist only when the mountain grew.
+                    var chunk = world.EnsureChunk(delta.X, delta.Y, delta.Z);
                     DecodeChunk(chunk, Convert.FromBase64String(delta.Data ?? string.Empty));
                 }
             }
@@ -123,6 +126,13 @@ namespace DestroyAMountain.Mountain
                         w.Write(kv.Key);
                         w.Write(kv.Value);
                     }
+                    var added = new List<KeyValuePair<int, byte>>(chunk.ExportAdded());
+                    w.Write(added.Count);
+                    foreach (var kv in added)
+                    {
+                        w.Write(kv.Key);
+                        w.Write(kv.Value);
+                    }
                 }
                 return ms.ToArray();
             }
@@ -137,7 +147,7 @@ namespace DestroyAMountain.Mountain
                 using (var r = new BinaryReader(deflate))
                 {
                     byte version = r.ReadByte();
-                    if (version != PayloadVersion) throw new InvalidDataException("Unsupported chunk payload version " + version);
+                    if (version < 1 || version > PayloadVersion) throw new InvalidDataException("Unsupported chunk payload version " + version);
                     ulong[] bits = null;
                     if (r.ReadBoolean())
                     {
@@ -148,8 +158,20 @@ namespace DestroyAMountain.Mountain
                     if (count < 0 || count > VoxelChunk.Volume) throw new InvalidDataException("Invalid partial count");
                     var partial = new List<KeyValuePair<int, int>>(count);
                     for (int i = 0; i < count; i++) partial.Add(new KeyValuePair<int, int>(r.ReadInt32(), r.ReadInt32()));
-                    chunk.ImportDelta(bits, partial);
+                    List<KeyValuePair<int, byte>> added = null;
+                    if (version >= 2)
+                    {
+                        int addedCount = r.ReadInt32();
+                        if (addedCount < 0 || addedCount > VoxelChunk.Volume) throw new InvalidDataException("Invalid added count");
+                        added = new List<KeyValuePair<int, byte>>(addedCount);
+                        for (int i = 0; i < addedCount; i++) added.Add(new KeyValuePair<int, byte>(r.ReadInt32(), r.ReadByte()));
+                    }
+                    chunk.ImportDelta(bits, partial, added);
                 }
+            }
+            catch (FormatException e)
+            {
+                throw new InvalidDataException("Invalid chunk payload: " + e.Message, e);
             }
             catch (EndOfStreamException e)
             {

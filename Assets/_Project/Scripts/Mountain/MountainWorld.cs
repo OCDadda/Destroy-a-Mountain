@@ -18,10 +18,13 @@ namespace DestroyAMountain.Mountain
         public MountainState State { get; }
         public int SolidVoxelCount { get; }
         public int BaseCapacity { get; }
+        /// <summary>Exclusive Y limit for growth voxels (original height + headroom).</summary>
+        public int MaxBuildHeight { get; }
 
         internal MountainWorld(MountainDefinitionData def, MaterialCatalog materials, ProceduralMountainGenerator gen,
-            VoxelWorld voxels, int solidVoxels, int baseCapacity)
+            VoxelWorld voxels, int solidVoxels, int baseCapacity, int maxBuildHeight)
         {
+            MaxBuildHeight = Math.Min(maxBuildHeight, voxels.SizeInVoxels.Y);
             Definition = def;
             Materials = materials;
             Generator = gen;
@@ -123,7 +126,7 @@ namespace DestroyAMountain.Mountain
             destroyed = false;
             if (!Voxels.TryLocate(p.X, p.Y, p.Z, out var chunk, out int i)) return 0;
             if (!chunk.IsSolid(i)) return 0;
-            material = chunk.Materials[i];
+            material = chunk.CurrentMaterial(i);
             int removed = chunk.Remove(i, units, out destroyed);
             if (removed > 0)
             {
@@ -143,6 +146,56 @@ namespace DestroyAMountain.Mountain
                 State.RecordRestored(restored, source);
             }
             return restored;
+        }
+
+        /// <summary>
+        /// Grows the mountain at p: tops up a damaged voxel, or creates a growth voxel in an empty cell that was air
+        /// originally. Returns units added. Callers decide whether growth above the initial size is allowed.
+        /// </summary>
+        internal int GrowAt(Int3 p, int units, byte material, MiningSource source)
+        {
+            if (units <= 0 || p.Y < 0 || p.Y >= MaxBuildHeight || !Voxels.InVoxelBounds(p.X, p.Y, p.Z)) return 0;
+            var chunk = EnsureChunk(p.X >> VoxelChunk.Shift, p.Y >> VoxelChunk.Shift, p.Z >> VoxelChunk.Shift);
+            int i = VoxelChunk.Index(p.X & VoxelChunk.Mask, p.Y & VoxelChunk.Mask, p.Z & VoxelChunk.Mask);
+            int added;
+            bool appeared;
+            if (chunk.IsSolid(i) || chunk.IsOriginallySolid(i))
+            {
+                added = chunk.Restore(i, units, out appeared);
+            }
+            else
+            {
+                added = chunk.Add(i, material, units);
+                appeared = added > 0;
+            }
+            if (added > 0)
+            {
+                if (appeared) Voxels.MarkVoxelDirty(p.X, p.Y, p.Z);
+                State.RecordRestored(added, source);
+            }
+            return added;
+        }
+
+        /// <summary>Returns the chunk at the coordinate, creating an empty (all-air original) one if needed.</summary>
+        internal VoxelChunk EnsureChunk(int cx, int cy, int cz)
+        {
+            var c = Voxels.GetChunk(cx, cy, cz);
+            if (c != null) return c;
+            if (!Voxels.InChunkBounds(cx, cy, cz)) throw new ArgumentOutOfRangeException(nameof(cx));
+            c = new VoxelChunk(new Int3(cx, cy, cz));
+            c.RecountSolids();
+            c.AssignCapacity(BaseCapacity, 0);
+            Voxels.SetChunk(c);
+            return c;
+        }
+
+        /// <summary>True when the cell can receive a growth voxel: empty, inside limits and resting on something solid.</summary>
+        internal bool CanGrowAt(Int3 p)
+        {
+            if (p.Y < 0 || p.Y >= MaxBuildHeight || !Voxels.InVoxelBounds(p.X, p.Y, p.Z)) return false;
+            if (Voxels.IsSolid(p.X, p.Y, p.Z)) return false;
+            if (Voxels.OriginalMaterial(p.X, p.Y, p.Z) != 0) return false; // reconstruction's job, not growth
+            return p.Y == 0 || Voxels.IsSolid(p.X, p.Y - 1, p.Z);
         }
 
         internal long RestoreWholeChunk(VoxelChunk chunk, MiningSource source)

@@ -29,7 +29,7 @@ namespace DestroyAMountain.Voxels
             if (chunk == null) throw new ArgumentNullException(nameof(chunk));
             output.Clear();
             // A chunk without current solids owns no faces (neighbour faces belong to neighbours).
-            if (chunk.DestroyedCount >= chunk.SolidCount) return;
+            if (!chunk.HasSolid) return;
             FillPadded(world, chunk);
 
             var x = new int[3];

@@ -3,7 +3,7 @@
 ## Como rodar
 | O quê | Comando | Precisa de Unity? |
 |---|---|---|
-| Testes do núcleo (46) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
+| Testes do núcleo (57) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
 | Só rápidos | `dotnet test tools/CoreTests --filter "Category!=Slow&Category!=Performance"` | Não |
 | Benchmarks de CPU | `dotnet test tools/CoreTests --filter Category=Performance --logger "console;verbosity=detailed"` | Não |
 | Check de compilação dos scripts Unity | `dotnet build tools/UnityCompileCheck` | Não (não substitui o Editor) |
@@ -22,6 +22,7 @@
 | Meshing | voxel isolado = 6 faces; laje 32×32 = 6 quads (greedy); materiais diferentes não mesclam; buraco abre faces; winding correto em toda a montanha |
 | Raycast de voxel | acerto, normal da face, distância, alcance |
 | Save | snapshot ida-e-volta exato; snapshot de outra montanha rejeitado; contador adulterado rejeitado; checksum detecta corrupção e truncamento; `.bak` recupera; ambos corrompidos → Corrupted; migração v1→v2; versão futura rejeitada |
+| Crescimento | desligado não passa do inicial; reconstrói buracos antes de crescer; teto respeitado; chunks acima da grade criados sob demanda; voxel de crescimento destruído some e não volta no reset; RestoreAll mantém o crescimento; mesh em chunk sem sólidos originais; voxel parcial exato; snapshot ida-e-volta com crescimento; payload v1 ainda carrega |
 | Localização | mesmas chaves em en/pt-BR/es; todo material/ferramenta/montanha traduzido; fallback; formatação pt-BR |
 | Gameplay | média móvel e reset após pausa; ETA com estagnação; progressão monotônica das ferramentas; formatação numérica |
 
@@ -38,6 +39,10 @@
 | Remover 5M unidades (orçamento 25k voxels/frame) | 2 frames, pior tick 4,05 ms |
 | Snapshot após ~105M destruídos | 81 chunks, captura 12 ms, serialização 18 ms, arquivo 42 KB |
 
+**2026-12-03 — mesmo container:** 57 passed; compile-check OK. Novo benchmark: adicionar 250M na Billion Mountain
+(105M reconstruídos + 145M de crescimento) = 104 frames com orçamento de 25k voxels, pior tick 5,9 ms, total ~240 ms.
+O cache das esferas agora é pré-aquecido no carregamento (antes o primeiro evento pagava ~16–24 ms).
+
 **Não medido ainda (exige Unity):** FPS em 1080p, tempo de cook de MeshCollider, custo de upload de mesh, GC por frame,
 memória em sessão longa. Procedimento na seção abaixo.
 
@@ -48,6 +53,8 @@ memória em sessão longa. Procedimento na seção abaixo.
 4. Trocar ferramenta (F1 ▸ *Unlock all tools*, depois 1–7): dano maior, transbordo cria crateras.
 5. F1 ▸ Destroy 1M / 5M laser: cratera aparece em poucos frames, sem travadas visíveis; contador anima suave.
 6. F1 ▸ +100K / +10% / Reset: blocos reaparecem de baixo para cima; contador volta exatamente ao inicial.
+6b. F1 ▸ marcar *Allow growth > initial* ▸ Add 10M/100M: blocos de grama surgem sobre a montanha, o contador passa
+    do inicial e o HUD mostra "Acima do tamanho original: +N". F5/F9 preserva o crescimento.
 7. F1 ▸ *Check consistency* → "consistentes".
 8. F5, mover-se, minerar, F9 → estado volta (montanha, posição, ferramenta).
 9. Fechar Play e abrir de novo → save carrega automaticamente.

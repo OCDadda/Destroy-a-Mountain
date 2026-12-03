@@ -49,6 +49,9 @@ passam por regras configuráveis pelo streamer (ajuda/atrapalha, intensidade, co
 executam ações de uma lista branca (DESTROY_BLOCKS, ADD_BLOCKS, TRIGGER_AVALANCHE, ACTIVATE_LASER...).
 Presets: equilibrado, destruição, sabotagem, caos, cooperativo, automático, personalizado. Reconstrução total exige
 confirmação explícita na configuração. Rankings de espectadores com opção de ocultar nomes e não persistir.
+**Crescimento acima do tamanho original:** permitido, configurável pelo streamer (liga/desliga + teto, ex.: até 2×).
+"Adicionar blocos" primeiro reconstrói o que foi destruído e, se permitido, faz a montanha crescer com voxels
+novos sobre a superfície. Desligado no Classic.
 Valores de moedas de presentes são presets de demonstração, nunca preços oficiais de plataforma.
 
 ## Experiência alvo de progressão

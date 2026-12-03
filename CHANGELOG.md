@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionamento semântico a partir da 0.1.0.
 
+## [Unreleased]
+### Adicionado
+- A montanha pode crescer acima do tamanho inicial (`MountainEditService.AddUnits` + `GrowthSettings`), desligado por
+  padrão e configurável (liga/desliga e teto como múltiplo do inicial). Voxels de crescimento ficam numa camada
+  separada do chunk.
+- `MountainDefinitionData.GrowthHeadroom` (32 camadas livres acima da grade original).
+- Painel F1: toggle de crescimento, teto e botões "Add"; HUD mostra quanto passou do original (en/pt-BR/es).
+- 11 testes novos (crescimento, compatibilidade do payload v1) e benchmark de +250M.
+### Alterado
+- Payload de chunk do snapshot v2 (inclui crescimento); v1 continua legível. Formato JSON do save inalterado.
+- Cache de esferas pré-aquecido ao criar o `MountainEditService` (remove pico no primeiro evento grande).
+- Material do alvo e resistência agora usam o material **atual** do voxel (necessário para voxels de crescimento).
+
 ## [0.1.0] — 2026-12-02 — Fase 1 (protótipo, não validado no Editor)
 ### Adicionado
 - Assemblies puros `DAM.Core`, `DAM.Voxels`, `DAM.Mountain`, `DAM.Save`, `DAM.Gameplay`, `DAM.Localization`.

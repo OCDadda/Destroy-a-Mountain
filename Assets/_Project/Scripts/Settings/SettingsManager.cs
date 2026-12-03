@@ -61,6 +61,7 @@ namespace DestroyAMountain.Settings
             d.particleQuality = Mathf.Clamp(d.particleQuality, 0, 2);
             d.autosaveSeconds = Mathf.Clamp(d.autosaveSeconds, 30, 3600);
             d.activeSaveSlot = Mathf.Clamp(d.activeSaveSlot, 0, 9);
+            d.maxGrowthFactor = float.IsNaN(d.maxGrowthFactor) ? 2f : Mathf.Clamp(d.maxGrowthFactor, 1f, 100f);
             d.masterVolume = Mathf.Clamp01(d.masterVolume);
             d.musicVolume = Mathf.Clamp01(d.musicVolume);
             d.sfxVolume = Mathf.Clamp01(d.sfxVolume);

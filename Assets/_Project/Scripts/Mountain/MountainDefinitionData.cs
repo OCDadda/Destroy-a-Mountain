@@ -30,6 +30,11 @@ namespace DestroyAMountain.Mountain
         public float SandLevelFraction = 0.08f;
         /// <summary>Whether ore veins are generated.</summary>
         public bool GenerateOres = true;
+        /// <summary>
+        /// Empty voxel layers kept above the original grid so the mountain can grow beyond its initial size
+        /// (streamer "add blocks" events). Does not change generation, so saves stay compatible.
+        /// </summary>
+        public int GrowthHeadroom = 32;
         /// <summary>Optional biome id for future content (Frozen, Volcano...).</summary>
         public string BiomeId = "temperate";
 
@@ -41,6 +46,7 @@ namespace DestroyAMountain.Mountain
             if (TotalUnits <= 0) throw new ArgumentOutOfRangeException(nameof(TotalUnits));
             if (Width < 8 || Depth < 8 || Height < 8) throw new ArgumentOutOfRangeException(nameof(Width), "Mountain grid too small");
             if (Width > 2048 || Depth > 2048 || Height > 1024) throw new ArgumentOutOfRangeException(nameof(Width), "Mountain grid too large");
+            if (GrowthHeadroom < 0 || Height + GrowthHeadroom > 1024) throw new ArgumentOutOfRangeException(nameof(GrowthHeadroom));
             if (PeakHeightFraction <= 0f || PeakHeightFraction > 1f) throw new ArgumentOutOfRangeException(nameof(PeakHeightFraction));
         }
     }

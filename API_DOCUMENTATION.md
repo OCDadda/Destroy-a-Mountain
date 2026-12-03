@@ -67,8 +67,12 @@ Intensidade final é limitada por `StreamerLimits` (máx. por evento, por minuto
 ACTIVATE_PLASMA_CANNON, TRIGGER_AVALANCHE, TRIGGER_EXPLOSION, TRIGGER_EARTHQUAKE, INCREASE_MINING_SPEED,
 DECREASE_MINING_SPEED, DISABLE_TOOL, ENABLE_AUTO_MINING, ADD_CURRENCY, MULTIPLY_REWARDS, SPAWN_RARE_ORE, CHANGE_WEATHER,
 CHANGE_GRAVITY, CHANGE_CAMERA, ACTIVATE_BLACK_HOLE`.
+**Semântica de `ADD_BLOCKS`:** reconstrói primeiro o material destruído. O restante faz a montanha crescer acima do
+tamanho original **somente** se o streamer habilitou o crescimento (`allowGrowthAboveInitial`), até
+`maxGrowthFactor` × inicial. A resposta informa o `amount` efetivamente aplicado (pode ser menor que o pedido).
+
 Já existem no núcleo as primitivas que `DESTROY_BLOCKS`, `ADD_BLOCKS`, `RESTORE_REGION` e `RESET_MOUNTAIN` usarão:
-`MountainEditService.RemoveAnywhere / RemoveAround / RestoreAnywhere / RestoreAround / RestoreFraction / ResetMountain`
+`MountainEditService.RemoveAnywhere / RemoveAround / AddUnits / RestoreAnywhere / RestoreAround / RestoreFraction / ResetMountain`
 (com `MiningSource.External`).
 
 ## Exemplo de integração (quando implementado)

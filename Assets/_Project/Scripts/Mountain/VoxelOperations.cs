@@ -135,7 +135,7 @@ namespace DestroyAMountain.Mountain
         {
             while (!IsDone && budget > 0)
             {
-                if (_cursor >= _offsets.Length || _world.State.RemainingUnits >= _world.State.InitialUnits)
+                if (_cursor >= _offsets.Length)
                 {
                     IsDone = true;
                     return;
@@ -145,7 +145,6 @@ namespace DestroyAMountain.Mountain
                 long left = PendingUnits;
                 int restored = _world.RestoreAt(p, left > int.MaxValue ? int.MaxValue : (int)left, Source);
                 ProcessedUnits += restored;
-                // Stay on this voxel only if it still has damage (cannot happen unless budget split) - otherwise advance.
                 _cursor++;
                 if (PendingUnits <= 0) IsDone = true;
             }
@@ -162,7 +161,7 @@ namespace DestroyAMountain.Mountain
                     return;
                 }
                 var chunk = _chunks[_chunkIndex];
-                long missing = chunk.OriginalUnits - chunk.RemainingUnits;
+                long missing = chunk.MissingOriginalUnits;
                 if (missing <= 0)
                 {
                     NextChunk();
@@ -199,6 +198,114 @@ namespace DestroyAMountain.Mountain
         {
             _chunkIndex++;
             _voxelCursor = 0;
+        }
+    }
+
+    /// <summary>
+    /// Grows the mountain ABOVE its original shape (only used when growth is enabled by the streamer).
+    /// Fills empty, supported cells around surface points nearest-first; relocates when an area is full.
+    /// Stops at <see cref="MaxRemainingUnits"/> (growth cap) or when no space is left.
+    /// </summary>
+    public sealed class GrowUnitsOperation : VoxelOperation
+    {
+        private readonly MountainWorld _world;
+        private readonly DeterministicRandom _rng;
+        private readonly Int3[] _offsets;
+        private readonly byte _material;
+        private Int3 _center;
+        private int _cursor;
+        private int _relocations;
+        private bool _started;
+
+        public long MaxRemainingUnits { get; }
+        public int MaxRelocations { get; set; } = 4096;
+        public override VoxelOperationKind Kind => VoxelOperationKind.Restore;
+
+        public GrowUnitsOperation(MountainWorld world, long units, MiningSource source, byte material, long maxRemainingUnits, int radius, ulong seed)
+            : base(units, source)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _material = material == 0 ? MaterialIds.Dirt : material;
+            MaxRemainingUnits = maxRemainingUnits;
+            _offsets = SphereOffsets.Get(radius);
+            _rng = new DeterministicRandom(seed);
+        }
+
+        public override void Step(ref int budget)
+        {
+            while (!IsDone && budget > 0)
+            {
+                long room = MaxRemainingUnits - _world.State.RemainingUnits;
+                if (room <= 0)
+                {
+                    IsDone = true;
+                    return;
+                }
+                if (!_started || _cursor >= _offsets.Length)
+                {
+                    if ((_started && _relocations++ >= MaxRelocations) || !_world.TryFindSurfacePoint(_rng, out var surface))
+                    {
+                        IsDone = true;
+                        return;
+                    }
+                    _center = new Int3(surface.X, surface.Y + 1, surface.Z);
+                    _cursor = 0;
+                    _started = true;
+                }
+                var p = _center + _offsets[_cursor++];
+                budget--;
+                if (!_world.CanGrowAt(p)) continue;
+                long want = Math.Min(PendingUnits, room);
+                ProcessedUnits += _world.GrowAt(p, want > int.MaxValue ? int.MaxValue : (int)want, _material, Source);
+                if (PendingUnits <= 0) IsDone = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// "Add blocks": first rebuilds destroyed parts of the original mountain, then - only if growth is enabled -
+    /// grows the remainder above the original shape. Exact: ProcessedUnits is what the counter gained.
+    /// </summary>
+    public sealed class AddUnitsOperation : VoxelOperation
+    {
+        private readonly RestoreUnitsOperation _restore;
+        private readonly Func<long, GrowUnitsOperation> _growFactory;
+        private GrowUnitsOperation _grow;
+
+        public override VoxelOperationKind Kind => VoxelOperationKind.Restore;
+        public long RestoredUnits => _restore.ProcessedUnits;
+        public long GrownUnits => _grow == null ? 0 : _grow.ProcessedUnits;
+
+        public AddUnitsOperation(MountainWorld world, long units, MiningSource source, Func<long, GrowUnitsOperation> growFactory)
+            : base(units, source)
+        {
+            _restore = RestoreUnitsOperation.Global(world, units, source);
+            _growFactory = growFactory;
+        }
+
+        public override void Step(ref int budget)
+        {
+            if (IsDone) return;
+            if (!_restore.IsDone)
+            {
+                _restore.Step(ref budget);
+                ProcessedUnits = _restore.ProcessedUnits;
+                if (!_restore.IsDone) return;
+            }
+            if (PendingUnits <= 0 || _growFactory == null)
+            {
+                IsDone = true;
+                return;
+            }
+            if (_grow == null) _grow = _growFactory(PendingUnits);
+            if (_grow == null)
+            {
+                IsDone = true;
+                return;
+            }
+            _grow.Step(ref budget);
+            ProcessedUnits = _restore.ProcessedUnits + _grow.ProcessedUnits;
+            if (_grow.IsDone) IsDone = true;
         }
     }
 

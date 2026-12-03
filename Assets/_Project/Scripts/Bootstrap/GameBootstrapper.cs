@@ -118,6 +118,8 @@ namespace DestroyAMountain.Bootstrap
             foreach (var t in tools) if (t != null && t.data != null && !string.IsNullOrEmpty(t.data.Id)) toolData.Add(t.data);
             if (toolData.Count == 0) toolData = ToolCatalog.CreateDefault();
             _session = new GameSession(mountain, loc, toolData, def.Seed ^ (ulong)DateTime.UtcNow.Ticks) { GameMode = gameMode };
+            _session.Edits.Growth.AllowAboveInitial = _settings.Data.allowGrowthAboveInitial;
+            _session.Edits.Growth.MaxTotalFactor = _settings.Data.maxGrowthFactor;
             _input = new GameInput();
 
             // ---- Visuals ----

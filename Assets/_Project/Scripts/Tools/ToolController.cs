@@ -112,7 +112,7 @@ namespace DestroyAMountain.Tools
             var d = cam.forward;
             if (!VoxelRaycast.Cast(_session.World.Voxels, o.x, o.y, o.z, d.x, d.y, d.z, tool.Reach, out hit)) return false;
             if (!_session.World.Voxels.TryLocate(hit.Voxel.X, hit.Voxel.Y, hit.Voxel.Z, out var chunk, out int idx)) return false;
-            TargetMaterial = chunk.Materials[idx];
+            TargetMaterial = chunk.CurrentMaterial(idx);
             TargetRemaining = chunk.RemainingAt(idx);
             TargetCapacity = chunk.Capacity(idx);
             return true;

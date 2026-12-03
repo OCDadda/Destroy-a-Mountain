@@ -1,9 +1,17 @@
 # Status do projeto
 
-_Última atualização: 2026-12-03 — Fase 1 implementada + crescimento acima do tamanho inicial; validação no Unity Editor pendente._
+_Última atualização: 2026-12-03 — Fase 1 implementada + crescimento; **primeira execução no Unity Editor OK** (Training Hill), checklist completo pendente._
 
-## Ambiente desta sessão
-- **Unity não está instalado no ambiente do agente.** Nada foi executado no Editor; não há build gerada.
+## Validação manual no Editor (usuário, Windows, Unity 6000.0.85f2 LTS, 2026-12-03)
+- Projeto aberto via "Add project from disk"; pacotes resolveram; TMP Essentials já presente ("Nothing to import").
+- Wizard `Setup Project` rodou; cena `Main` em Play: Training Hill gerada (51.582 voxels, 9 chunk views), mineração
+  funciona, HUD em pt-BR (contador, %, ferramenta, ETA, último evento).
+- Console: **0 erros de scripts**. Únicos erros são `TraceRenderingLayerMask.urshader ... AssetDatabase cannot load now`,
+  ruído conhecido do pacote URP na importação (não é do projeto).
+- Ainda não verificado no Editor: save/load (F5/F9), painel F1, câmeras, Billion Mountain, Profiler, build standalone.
+
+## Ambiente do agente
+- **Unity não está instalado no ambiente do agente.** Validação no Editor depende do usuário.
 - Verificado aqui: `dotnet test tools/CoreTests` (57/57) e `dotnet build tools/UnityCompileCheck` (scripts runtime
   compilam contra UnityEngine 2021.3 + stubs dos pacotes). Scripts de Editor **não** foram compilados.
 - Registry da Unity inacessível daqui: versões do `Packages/manifest.json` escolhidas para 6000.0 LTS sem verificação.
@@ -24,17 +32,16 @@ _Última atualização: 2026-12-03 — Fase 1 implementada + crescimento acima d
   settings, wizard de setup e builds, interface de plataforma (Steam) offline.
 
 ## Em desenvolvimento
-- Nada em andamento. Próximo passo é validar a Fase 1 no Editor.
+- Validação manual do checklist de TESTING.md com o usuário.
 
 ## Próximas tarefas
-1. **[Manual, Editor]** Abrir no Unity 6000.0, rodar o wizard, executar o checklist de TESTING.md, commitar `.meta`
-   e `ProjectSettings/`. Corrigir erros de compilação de Editor/pacotes se houver.
+1. **[Manual, Editor]** Terminar o checklist de TESTING.md (save/load, F1, câmeras, Billion Mountain) e commitar
+   `.meta` e `ProjectSettings/` gerados.
 2. Medir FPS/memória da Billion Mountain com o Profiler e registrar em TESTING.md.
 3. Iniciar Fase 2: `InventoryService`, `EconomyService`, loja e desbloqueio de ferramentas.
 
 ## Bugs / riscos conhecidos
-- Não verificado no Editor: wizard de URP (`UniversalRenderPipelineAsset.Create`), `activeInputHandler` via
-  SerializedObject, materiais criados via `Shader.Find` em builds (usar os assets do wizard).
+- Não verificado: materiais criados via `Shader.Find` em builds standalone (usar os assets do wizard).
 - `TextMeshPro` exige *Import TMP Essentials* na primeira abertura, senão a HUD fica sem fonte.
 - Ilhas de voxels desconectadas ficam flutuando após destruição (sem física por design; avaliar "desmoronamento" visual na Fase 4).
 - Raio de colliders: se o jogador correr muito rápido para longe da área com colliders, pode atravessar chunks distantes

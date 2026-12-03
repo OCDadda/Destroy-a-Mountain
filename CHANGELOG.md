@@ -3,6 +3,8 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionamento semântico a partir da 0.1.0.
 
 ## [Unreleased]
+### Verificado
+- Primeira execução no Unity 6000.0.85f2 LTS (Windows): wizard + cena Main + mineração na Training Hill, sem erros de script.
 ### Adicionado
 - A montanha pode crescer acima do tamanho inicial (`MountainEditService.AddUnits` + `GrowthSettings`), desligado por
   padrão e configurável (liga/desliga e teto como múltiplo do inicial). Voxels de crescimento ficam numa camada

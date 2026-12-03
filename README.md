@@ -5,7 +5,7 @@
 Jogo incremental 3D (Unity 6 + URP) sobre destruir uma montanha de **1.000.000.000** de unidades de material,
 com um **Streamer Mode** em que espectadores de lives ajudam ou atrapalham o progresso.
 
-Estado atual: **Fase 1 — Fundação e protótipo** (veja [PROJECT_STATUS.md](PROJECT_STATUS.md)).
+Estado atual: **Fase 2 — Economia e progressão** (Fase 1 validada no Editor) (veja [PROJECT_STATUS.md](PROJECT_STATUS.md)).
 
 ## Requisitos
 

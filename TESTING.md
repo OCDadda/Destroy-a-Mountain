@@ -3,7 +3,7 @@
 ## Como rodar
 | O quê | Comando | Precisa de Unity? |
 |---|---|---|
-| Testes do núcleo (57) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
+| Testes do núcleo (81) | `dotnet test tools/CoreTests` | Não (.NET 8 SDK) |
 | Só rápidos | `dotnet test tools/CoreTests --filter "Category!=Slow&Category!=Performance"` | Não |
 | Benchmarks de CPU | `dotnet test tools/CoreTests --filter Category=Performance --logger "console;verbosity=detailed"` | Não |
 | Check de compilação dos scripts Unity | `dotnet build tools/UnityCompileCheck` | Não (não substitui o Editor) |
